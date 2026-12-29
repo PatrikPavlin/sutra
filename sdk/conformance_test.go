@@ -82,6 +82,20 @@ var conformanceWorkflows = map[string]workflowDef{
 		GetSignalChannel(ctx, "end").Receive(ctx, nil)
 		return "done", nil
 	}),
+	"EarlyCancelTimer": def(func(ctx Context, _ any) (string, error) {
+		scoped, cancel := WithCancel(ctx)
+		NewTimer(scoped, 2*time.Second)
+		cancel()
+		GetSignalChannel(ctx, "stop").Receive(ctx, nil)
+		GetSignalChannel(ctx, "end").Receive(ctx, nil)
+		return "done", nil
+	}),
+	"VersionAroundWait": def(func(ctx Context, _ any) ([2]int, error) {
+		before := GetVersion(ctx, "before", DefaultVersion, 1)
+		GetSignalChannel(ctx, "go").Receive(ctx, nil)
+		after := GetVersion(ctx, "after", DefaultVersion, 2)
+		return [2]int{before, after}, nil
+	}),
 	"Collect": def(func(ctx Context, _ any) ([]any, error) {
 		if err := Sleep(ctx, 90*time.Second); err != nil {
 			return nil, err
