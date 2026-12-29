@@ -30,6 +30,8 @@ Replace the example registry with one your nodes can pull from. For the packaged
 | image.pullPolicy | IfNotPresent | Kubernetes pull strategy |
 | imagePullSecrets | [] | Existing registry Secrets in the release namespace, as a list of `name` entries. |
 | existingSecret | sutra-server | Secret in the release namespace |
+| config | {} | Ordinary server settings by name. They override the Secret. |
+| terminationGracePeriodSeconds | 60 | Time a pod has to stop. Keep it above `SUTRA_SHUTDOWN_GRACE`. |
 | resources | {} | Container requests and limits. Size from measured workloads. |
 | podAnnotations | {} | Annotations on the server pods. Changing one starts a rollout. |
 | serviceMonitor.enabled | false | Create a ServiceMonitor. Needs the Prometheus Operator in the cluster. |
@@ -49,6 +51,24 @@ helm template beta deploy/helm/sutra --namespace workflows \
 ```
 
 Targets get `job="sutra"`, as the [alert rules](../../prometheus/sutra-alerts.yml) expect. A cluster without the Operator rejects the ServiceMonitor, so it is off by default. Prometheus must be able to reach port 7233 on the pods.
+
+## Change server settings
+
+Put ordinary settings in `config`, so that a change shows up in a review of your values file:
+
+```yaml
+config:
+  SUTRA_STICKY: "on"
+  SUTRA_DB_MAX_CONNS: 40
+  SUTRA_SHUTDOWN_GRACE: 90s
+terminationGracePeriodSeconds: 120
+```
+
+The chart passes every entry as a string, because Kubernetes rejects numbers and booleans there. Put `on` and `off` in quotes: YAML reads the bare words as true and false. An entry in `config` overrides the same name in the Secret. An entry with no value is left out, so the server uses the Secret or its own default. Write `""` to set an empty value. The [settings reference](../../../docs/reference/settings.md) lists the names.
+
+Everyone who can read the Deployment can read `config`. Keep the database URL, the bootstrap key and other passwords in the Secret.
+
+Kubernetes stops a pod after `terminationGracePeriodSeconds`. Raise it together with `SUTRA_SHUTDOWN_GRACE`, so that the server can finish first.
 
 ## Install and verify
 
