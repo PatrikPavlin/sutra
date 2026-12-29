@@ -28,7 +28,7 @@ The complete list comes up to about 60 ms later, because the browser gets its tu
 ## How Has This Been Tested?
 
 - New tests in `tests/unit/filter-in-slices.test.ts`: the same entries in the same order as `filterEntries`, control goes back between slices, a stopped search never answers, and an empty list.
-- `npm run lint`, `check:theme`, `test:unit`, both type checks `test:cli`, `test:mcp` and the six browser smoke tests pass.
+- `npm run lint`, `check:theme`, `test:unit`, both type checks, `test:cli`, `test:mcp` and the six browser smoke tests pass.
 
 - [x] Checked that no raw hex CSS colors were introduced
 
