@@ -664,7 +664,7 @@ A schedule starts a workflow on a timetable. See [Schedules](../concepts/schedul
 | `PUT .../schedules/{id}` | client | Replace the settings. Counters are kept. Send `paused` too. | `200` `Schedule`. `404` if missing. |
 | `DELETE .../schedules/{id}` | client | Delete the schedule. Its runs are not touched. | `200` `{}`. `404` if missing. |
 | `POST .../schedules/{id}/pause` | client | Body `{"paused": true, "note": "why"}`. `false` resumes it. | `200` `{}` |
-| `POST .../schedules/{id}/trigger` | client | Start one run now, ignoring the overlap policy | `200` `{"workflow_id": "...", "run_id": "..."}` |
+| `POST .../schedules/{id}/trigger` | client | Start one run now, ignoring the overlap policy (optional JSON `request_id` for safe retries) | `200` `{"workflow_id": "...", "run_id": "..."}` |
 
 Create example:
 
