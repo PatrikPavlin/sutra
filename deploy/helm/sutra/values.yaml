@@ -5,6 +5,11 @@ image:
 replicas: 1
 existingSecret: sutra-server
 resources: {}
+# Needs the Prometheus Operator in the cluster.
+serviceMonitor:
+  enabled: false
+  interval: 15s
+  labels: {}
 nodeSelector:
   kubernetes.io/os: linux
   kubernetes.io/arch: amd64
