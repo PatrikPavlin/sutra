@@ -59,6 +59,7 @@
 - Switching tabs on a workflow page in the console no longer replaces the whole page with a loading screen, and keyboard focus stays on the tab. Input, Result and State load inside their own tab and show their own errors.
 - Opening a backfill link in the console scrolls to the selected backfill once. Progress updates no longer pull the page back after you scroll away.
 - A retried signal is no longer delivered twice when the workflow continues as new between the first send and the retry. The server now also looks for the request ID in the earlier runs of the chain that closed in the last 10 minutes. If you set `RetryFor` above that, see [duplicate sends](concepts/signals.md#duplicate-sends-request-id).
+- The Helm chart accepts `imagePullSecrets` for a registry that needs a login, and `podAnnotations` for tools that restart pods when a Secret changes. Both are empty by default.
 - The server and demo images now use Alpine 3.25, which gets security updates until November 2028. Alpine 3.21 no longer gets them. No action is needed when you upgrade.
 
 Migration 0033 is additive. The first measurement after the upgrade reads all finished runs once.

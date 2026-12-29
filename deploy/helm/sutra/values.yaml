@@ -3,8 +3,11 @@ image:
   tag: ""
   pullPolicy: IfNotPresent
 replicas: 1
+# Names of existing registry Secrets, for example [{name: registry-login}].
+imagePullSecrets: []
 existingSecret: sutra-server
 resources: {}
+podAnnotations: {}
 nodeSelector:
   kubernetes.io/os: linux
   kubernetes.io/arch: amd64

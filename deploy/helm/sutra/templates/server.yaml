@@ -17,10 +17,16 @@ spec:
   template:
     metadata:
       labels: *labels
+      {{- with .Values.podAnnotations }}
+      annotations: {{ . | toJson }}
+      {{- end }}
     spec:
       automountServiceAccountToken: false
       {{- with .Values.nodeSelector }}
       nodeSelector: {{ . | toJson }}
+      {{- end }}
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets: {{ . | toJson }}
       {{- end }}
       terminationGracePeriodSeconds: 60
       securityContext:
