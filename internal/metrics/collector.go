@@ -16,12 +16,14 @@ type gaugeSource interface {
 }
 
 // RunCollector refreshes the database gauges every interval until ctx ends.
-func RunCollector(ctx context.Context, db gaugeSource, interval time.Duration, log *slog.Logger) {
+// storageInterval is how often storage is measured (0 = never). The age of the last
+// measurement is only exported when it is set, so it never looks overdue otherwise.
+func RunCollector(ctx context.Context, db gaugeSource, interval, storageInterval time.Duration, log *slog.Logger) {
 	t := time.NewTicker(interval)
 	defer t.Stop()
 	for {
 		supervisor.Beat(ctx)
-		if err := collect(ctx, db); err == nil {
+		if err := collect(ctx, db, storageInterval > 0); err == nil {
 			dbMetricsLastSuccess.SetToCurrentTime()
 		} else if ctx.Err() == nil {
 			dbMetricsRefreshFailures.Inc()
@@ -35,7 +37,7 @@ func RunCollector(ctx context.Context, db gaugeSource, interval time.Duration, l
 	}
 }
 
-func collect(ctx context.Context, db gaugeSource) error {
+func collect(ctx context.Context, db gaugeSource, storageOn bool) error {
 	qctx, cancel := context.WithTimeout(ctx, 10*time.Second)
 	defer cancel()
 	g, err := db.Gauges(qctx)
@@ -94,6 +96,11 @@ func collect(ctx context.Context, db gaugeSource) error {
 	ScheduleLag.Set(g.ScheduleLag)
 	DeadlineLag.Set(g.DeadlineLag)
 	ArchiveLag.Set(g.ArchiveLag)
+	if storageOn {
+		StorageMeasurementAge.Set(g.StorageAge)
+	} else {
+		StorageMeasurementAge.Set(0)
+	}
 	return nil
 }
 

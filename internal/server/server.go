@@ -205,7 +205,7 @@ func Run(ctx context.Context, cfg config.Config, log *slog.Logger) error {
 		{Name: "archiver", Run: func(c context.Context) { archiver.Run(c, eng, cfg.ArchiveInterval, log) }, StallAfter: 30 * time.Minute},
 		{Name: "namespace-deletion", Run: eng.RunNamespaceDeletions, StallAfter: 30 * time.Minute},
 		{Name: "bulk-operations", Run: func(c context.Context) { eng.RunBulkOperations(c, time.Second) }, StallAfter: 3 * time.Minute},
-		{Name: "metrics", Run: func(c context.Context) { metrics.RunCollector(c, db, cfg.MetricsInterval, log) }, StallAfter: stallFor(cfg.MetricsInterval)},
+		{Name: "metrics", Run: func(c context.Context) { metrics.RunCollector(c, db, cfg.MetricsInterval, cfg.StorageInterval, log) }, StallAfter: stallFor(cfg.MetricsInterval)},
 		{Name: "usage-flush", Run: func(c context.Context) { usage.RunFlusher(c, db, cfg.UsageFlushInterval, log) }, StallAfter: stallFor(cfg.UsageFlushInterval)},
 		{Name: "storage", Run: func(c context.Context) { usage.RunStorage(c, db, cfg.StorageInterval, log) }, StallAfter: 30 * time.Minute},
 		{Name: "payload-gc", Run: gc.Run, StallAfter: cfg.PayloadGCSlice + 10*time.Minute},

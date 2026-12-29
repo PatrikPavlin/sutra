@@ -137,7 +137,7 @@ When a namespace is deleted, its usage and storage rows are deleted too. Counts 
 | A database change fails | Its counts are not added. Nothing is counted for an action that did not happen. |
 | A flush to Postgres fails | The counts are kept in memory and tried again on the next flush. `sutra_usage_flush_errors_total` goes up. |
 | The server is killed hard | Up to one flush interval of counts is lost. |
-| Storage measurement fails | The old numbers stay. The error is logged and it runs again at the next interval. |
+| Storage measurement fails | The old numbers stay. The error is logged and it is tried again after the interval, or after 5 minutes if that is sooner. `sutra_storage_measurement_errors_total` goes up, and `sutra_storage_measurement_age_seconds` keeps growing until one succeeds. |
 | Another server is measuring storage | This server skips the measurement. The other server does it. |
 | `from` or `to` is bad, or the range is over 366 days | `400 BAD_REQUEST` |
 

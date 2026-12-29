@@ -308,6 +308,46 @@ func TestNamespaceLimitsRoundTripDB(t *testing.T) {
 	}
 }
 
+func TestStorageAgeGaugeDB(t *testing.T) {
+	db := openTestDB(t, "store")
+	ctx := context.Background()
+	// Other tests share this database, so the check works on its own rows only.
+	if _, err := db.Pool.Exec(ctx, `DELETE FROM namespace_storage`); err != nil {
+		t.Fatal(err)
+	}
+	check := func(want float64) {
+		t.Helper()
+		g, err := db.Gauges(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if g.StorageAge < want || g.StorageAge > want+60 {
+			t.Fatalf("storage age = %v, want about %v", g.StorageAge, want)
+		}
+	}
+	measured := func(age string) string {
+		t.Helper()
+		ns := "storage-age-" + uuid.NewString()
+		if err := db.EnsureNamespace(ctx, ns); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := db.Pool.Exec(ctx, `INSERT INTO namespace_storage (ns, measured_at, open_runs, closed_runs, active_bytes, retained_bytes, events, namespace_id)
+			SELECT name, now() - $2::interval, 0, 0, 0, 0, 0, id FROM namespaces WHERE name = $1`, ns, age); err != nil {
+			t.Fatal(err)
+		}
+		return ns
+	}
+	check(0) // never measured
+	measured("3 hours")
+	check(3 * 3600)
+	deleting := measured("1 hour")
+	check(3600)
+	if _, err := db.Pool.Exec(ctx, `UPDATE namespaces SET deleting_at = now(), deletion_protected = false WHERE name = $1`, deleting); err != nil {
+		t.Fatal(err)
+	}
+	check(3 * 3600)
+}
+
 func TestOpenRunGaugesDB(t *testing.T) {
 	db := openTestDB(t, "store")
 	ctx := context.Background()
