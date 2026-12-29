@@ -27,4 +27,4 @@ Fixes #1107
 
 - A new integration test locks and vendors two real Git repositories, one inside the path of the other, then checks and compiles. On `main` it fails with the error from the issue.
 - New unit tests cover the folder names: depth, URL forms, equal names in different groups, ports and unsafe characters.
-- The vendor specs of the CLI pass. In the resolver suite 5432 tests pass and 4 fail on my machine: two need a user without root rights, and two run into a Git wrapper I have installed. None of them touches this change. I left the rest to CI.
+- The vendor specs of the CLI pass. In the resolver suite 5432 tests pass and 4 fail because of my test environment: two need a user without root rights, and two are about links inside `.git`, which my Git setup refuses. None of them touches this change. I left the other packages to CI.
