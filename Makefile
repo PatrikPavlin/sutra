@@ -25,7 +25,7 @@ test:            ## Unit tests
 	cd sdk && go test -race ./...
 
 test-python:     ## Tests of the Python tools (no database or Docker needed)
-	cd scripts && python3 -m unittest -v test_check_docs
+	cd scripts && python3 -m unittest -v test_check_docs test_check_versions
 	cd test/failover && python3 -m unittest -v test_monitor
 	cd test/failover/dashboard && python3 -m unittest -v test_dashboard
 
