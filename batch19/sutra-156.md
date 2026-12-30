@@ -1,7 +1,7 @@
 <!-- claude-projects-attribution: {"github_login":"PatrikPavlin"} -->
 ## Problem and related issue
 
-A release version is typed by hand in seven files, and nothing checks that they agree. The MCP files were not in the checklist, and they stayed on beta.5 until #328.
+A release version is typed by hand in six files, and nothing checks that they agree. The MCP files were not in the checklist, and they stayed on beta.5 until #328.
 
 Closes #156
 

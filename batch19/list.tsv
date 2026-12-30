@@ -1,0 +1,15 @@
+lrvx-1088	lrvx/lrvx	fix/unsorted-ticks	Concentrated liquidity: take the ticks in any order and add repeated ones
+lrvx-1048	lrvx/lrvx	fix/weighted-fee-units	WeightedCurve: take the fee in the token's own units, as Balancer V2 does
+lrvx-1078	lrvx/lrvx	fix/rolling-nan	rolling: a window with a NaN gives NaN for every k
+lrvx-1082	lrvx/lrvx	fix/chandelier-window	ChandelierExit: constant time per bar, and a missing price no longer freezes the stop
+lrvx-1076	lrvx/lrvx	fix/constant-sharpe-hurst-scales	deflated_sharpe: equal returns have no Sharpe ratio; hurst_dfa: a repeated scale counts once
+lrvx-1080	lrvx/lrvx	fix/optimizer-ranking-csv	BacktestOptimizer: rank drawdowns smallest first and NaN last, count the open position, and quote the CSV
+lrvx-1055	lrvx/lrvx	fix/write-book-dtypes	DataWriter: refuse book levels without the fields instead of writing wrong prices
+lrvx-1083	lrvx/lrvx	fix/amm-curve-arguments	AmmCurve: refuse token numbers the pool does not have, a token into itself and impossible fees
+lrvx-1068	lrvx/lrvx	fix/dex-swap-impact-fees	dex: swap() reports its price impact, and a fee no pool can charge is refused
+lrvx-1069	lrvx/lrvx	feat/wma-hma	Add the WMA and HMA moving averages
+sutra-69	debrajrout/sutra	test/countdown-boundaries	Test the console countdown at minute, hour and day boundaries
+sutra-156	debrajrout/sutra	feat/release-version-check	Check that a release uses one version everywhere
+sutra-154	debrajrout/sutra	feat/helm-placement	Helm: place replicas apart and keep one running during a drain
+sutra-153	debrajrout/sutra	feat/helm-service-account	Helm: let the pods use their own service account
+sutra-200	debrajrout/sutra	feat/helm-read-only-root	Helm: run the server with a read-only root filesystem
