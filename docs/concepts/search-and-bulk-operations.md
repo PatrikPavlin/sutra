@@ -164,7 +164,7 @@ Find the open RUNNING runs of one backfill to inspect them with search.
 GET /api/v1/namespaces/billing/workflows?tag.sutra.backfill=b3c1f0a2&status=RUNNING&count=true
 ```
 
-To cancel the backfill and all its open runs, follow the [backfill cancellation steps](schedules.md#cancel). Cancel the backfill itself before previewing and creating the tag-filtered bulk cancel.
+To cancel the backfill and its matching open runs, follow the [backfill cancellation steps](schedules.md#cancel). Cancel the backfill itself before previewing and creating the tag-filtered bulk cancel.
 
 ### Bulk API routes
 
