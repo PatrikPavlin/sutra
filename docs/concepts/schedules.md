@@ -258,7 +258,39 @@ The backfill is `COMPLETED` when every fire time is handled and its runs have cl
 
 ### Cancel
 
-`cancel` stops new runs from starting. Runs that already started keep going. To stop them too, find them by the tag `sutra.backfill` and cancel them one by one.
+`cancel` stops new runs from starting. Runs that already started keep going. To cancel those too, use a [bulk operation](search-and-bulk-operations.md#bulk-operations) filtered by the backfill's exact `sutra.backfill` tag.
+
+1. Cancel the backfill first. A client key is sufficient for this call:
+
+   ```bash
+   curl --fail-with-body -sS -X POST \
+     "http://localhost:7233/api/v1/namespaces/billing/schedules/daily-invoices/backfills/$BACKFILL_ID/cancel" \
+     -H "Authorization: Bearer $SUTRA_API_KEY"
+   ```
+
+   Set `BACKFILL_ID` to the ID returned by the create call. Check that the call succeeds before proceeding.
+
+2. With an admin key, preview the bulk cancel. The filter contains only this backfill's tag; only open runs count.
+
+   ```bash
+   curl --fail-with-body -sS -X POST \
+     http://localhost:7233/api/v1/namespaces/billing/bulk-operations/preview \
+     -H "Authorization: Bearer $SUTRA_ADMIN_KEY" -H 'Content-Type: application/json' \
+     -d "{\"action\":\"cancel\",\"filter\":{\"tags\":{\"sutra.backfill\":\"$BACKFILL_ID\"}}}"
+   ```
+
+3. Check the returned count and sample runs. If the count is zero, there is nothing to cancel. Otherwise set `COUNT` to that count and create the operation with the same filter:
+
+   ```bash
+   curl --fail-with-body -sS -X POST \
+     http://localhost:7233/api/v1/namespaces/billing/bulk-operations \
+     -H "Authorization: Bearer $SUTRA_ADMIN_KEY" -H 'Content-Type: application/json' \
+     -d "{\"action\":\"cancel\",\"filter\":{\"tags\":{\"sutra.backfill\":\"$BACKFILL_ID\"}},
+          \"reason\":\"stop canceled backfill\",\"expected_count\":$COUNT,
+          \"request_id\":\"cancel-backfill-$BACKFILL_ID\"}"
+   ```
+
+   If the count changes (a run may finish while you preview), the server responds with `409 CONFLICT`; preview again before retrying. Use the same request ID for retries of an already submitted operation. Check the operation and its items until it is done. A successful cancel requests workflow cancellation; code that handles cancellation may take time to finish. Other runs, including normal fires of this schedule, are outside the tag filter.
 
 ### Failure cases
 
