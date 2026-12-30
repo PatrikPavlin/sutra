@@ -7,11 +7,11 @@
     "url": "https://github.com/debrajrout/sutra",
     "source": "github"
   },
-  "version": "0.1.0-beta.5",
+  "version": "0.1.0-beta.6",
   "packages": [
     {
       "registryType": "oci",
-      "identifier": "ghcr.io/debrajrout/sutra-mcp:0.1.0-beta.5",
+      "identifier": "ghcr.io/debrajrout/sutra-mcp:0.1.0-beta.6",
       "transport": {"type": "stdio"},
       "environmentVariables": [
         {"name": "SUTRA_MCP_URL", "description": "Optional HTTPS origin. Omit all three settings for offline guides."},
