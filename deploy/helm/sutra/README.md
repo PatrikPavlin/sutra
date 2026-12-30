@@ -56,4 +56,6 @@ After reviewing the render and database backup, use the same values with `helm u
 
 The startup probe checks the process on /healthz. The readiness probe uses /readyz, which also checks database access. A rollout can add one pod and waits for five seconds of readiness before retiring an old pod. Plan for the additional connections and ensure the schema permits overlap. Use a maintenance window for incompatible versions.
 
+The server runs as a normal user without Linux capabilities, on a read-only root filesystem. It writes no local files.
+
 Restrict ingress and network access. Use a proxy timeout above the configured long poll. Restart pods after Secret changes. A Helm rollback does not undo database migrations. Follow the [upgrade guide](../../../docs/guides/upgrades.md) before changing versions.
