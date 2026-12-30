@@ -32,6 +32,7 @@
 - The log now names each database migration when it starts and when it finishes, with the time it took, and says when a server waits for another one to migrate. `sutra migrate` no longer logs "migrations applied" after an error.
 - `sutra server`, `migrate` and `verify-payloads` check their arguments before reading any settings. `-h` and `--help` show help, and an unknown flag or extra argument exits with code `2`. Before this, `sutra migrate --help` applied the pending migrations.
 - `sutra-history -diff` accepts `-ignore-inputs` after both filenames and reports unreadable or invalid files with exit code `2`, so scripts can reserve `1` for differences.
+- The Temporal migration guide now maps workers and replay tests, explains missing equivalents, and shows how to collect each activity result once with a fresh selector.
 - The Go SDK now sends unsent heartbeat progress before it reports a failed activity attempt or releases it at shutdown, so the next attempt repeats less work. Rebuild workers to get this.
 - `sutra help`, `-h` and `--help` now list commands without database settings. Unknown commands show an error and the same help.
 - The server now logs a warning at start for each `SUTRA_*` variable it does not know, such as `SUTRA_STICKEY`, and suggests the closest real name. It still starts, and values are never logged.
