@@ -248,7 +248,7 @@ The alerts for namespace limits and payload cleanup (`SutraNamespaceLimitRejecti
 | Alert | Severity | Fires when | Means |
 |---|---|---|---|
 | `SutraDatabaseMetricsStale` | warning | A replica's last complete refresh is over 60 s old for 1 min | The database gauges on that replica may be stale. |
-| `SutraQueueHasNoWorkers` | critical | Tasks wait for 5 min and no worker is polling that queue | No worker is running for this queue. |
+| `SutraQueueHasNoWorkers` | critical | Tasks wait for 5 min without polls or leased tasks of that kind on the queue | No worker appears to be serving this queue. Expired leases must be reaped before it fires. |
 | `SutraBacklogOld` | warning | The oldest waiting task is over 5 min old, for 5 min | Workers are too slow or too few. |
 | `SutraRunsBlocked` | critical | Any run is BLOCKED for 2 min | Code no longer matches a run's journal. |
 | `SutraTimerLag` | critical | A timer is over 60 s late, for 2 min | Timers are not firing on time. |

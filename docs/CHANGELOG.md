@@ -24,6 +24,7 @@
 - When a Go SDK call's context ends while the client is retrying, the error now also says why the last attempt failed, such as `context deadline exceeded; last failure: ... connection refused`. `errors.Is` still matches the context error and `errors.As` finds the last `*APIError`. Code that compares the error with `==` must use `errors.Is`.
 - Fixed the Usage chart axis so action counts use whole-number steps, and numbers that round to a million show `1M` instead of `1000k`.
 - The Usage page now keeps the selected period in its link, such as `?period=previous` or `?from=2026-11-01&to=2026-11-15`, so a reload or a shared link shows the same dates.
+- The no-workers alert stays quiet when workers are busy holding tasks on the same queue and task kind. It starts counting the waiting period when the last lease is released or reaped and no workers poll. Alert rule tests now run in CI.
 - The two archive alerts stay quiet when no GCS bucket is configured. Upgrade the servers before loading the updated rules, which use the new `sutra_archiver_enabled` gauge.
 - The Workflows page now shows only the last value entered for each tag key, matching the filter used for search and bulk actions.
 - `sutra verify-payloads` now exits with `2`, not `0`, when no object is missing but some could not be checked, for example because the bucket cannot be read. It also shows the first error. Exit code `1` still means missing objects.

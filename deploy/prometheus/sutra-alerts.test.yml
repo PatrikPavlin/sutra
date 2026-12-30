@@ -1,0 +1,134 @@
+rule_files:
+  - sutra-alerts.yml
+evaluation_interval: 1m
+tests:
+  # One healthy replica is enough; an unrelated target must not suppress the alert.
+  - name: down waits two minutes and clears on recovery
+    interval: 1m
+    input_series:
+      - series: 'up{job="sutra",instance="a"}'
+        values: '1 0x4 1'
+      - series: 'up{job="sutra",instance="b"}'
+        values: '1x1 0x3 1'
+      - series: 'up{job="other",instance="c"}'
+        values: '1x6'
+    alert_rule_test:
+      - {eval_time: 1m, alertname: SutraDown, exp_alerts: []}
+      - {eval_time: 3m, alertname: SutraDown, exp_alerts: []}
+      - eval_time: 4m
+        alertname: SutraDown
+        exp_alerts:
+          - exp_labels: {severity: critical}
+            exp_annotations: {summary: "No Sutra server is up"}
+      - {eval_time: 6m, alertname: SutraDown, exp_alerts: []}
+  - name: missing sutra targets also alert
+    interval: 1m
+    input_series:
+      - series: 'up{job="other",instance="c"}'
+        values: '1x3'
+    alert_rule_test:
+      - {eval_time: 1m, alertname: SutraDown, exp_alerts: []}
+      - eval_time: 2m
+        alertname: SutraDown
+        exp_alerts:
+          - exp_labels: {severity: critical}
+            exp_annotations: {summary: "No Sutra server is up"}
+
+  # A full SDK worker stops polling. Leased tasks demonstrate that its slots are
+  # occupied; once they expire, waiting work without polls must alert again.
+  - name: saturated worker then expired leases
+    interval: 1m
+    input_series:
+      - series: 'sutra_queue_ready_tasks{ns="billing",queue="sync",kind="activity",instance="a"}'
+        values: '3x13 0'
+      - series: 'sutra_queue_ready_tasks{ns="billing",queue="sync",kind="activity",instance="b"}'
+        values: '3x13 0'
+      - series: 'sutra_pollers_waiting{ns="billing",queue="sync",kind="activity",instance="a"}'
+        values: '1x1 0x12'
+      - series: 'sutra_queue_running_tasks{ns="billing",queue="sync",kind="activity",instance="a"}'
+        values: '2x7 0x6'
+      - series: 'sutra_queue_running_tasks{ns="billing",queue="sync",kind="activity",instance="b"}'
+        values: '0x14'
+      # These live workers cannot mask a dead activity queue.
+      - series: 'sutra_queue_running_tasks{ns="billing",queue="sync",kind="workflow",instance="a"}'
+        values: '2x14'
+      - series: 'sutra_pollers_waiting{ns="other",queue="sync",kind="activity",instance="a"}'
+        values: '2x14'
+    alert_rule_test:
+      - {eval_time: 7m, alertname: SutraQueueHasNoWorkers, exp_alerts: []}
+      - {eval_time: 12m, alertname: SutraQueueHasNoWorkers, exp_alerts: []}
+      - eval_time: 13m
+        alertname: SutraQueueHasNoWorkers
+        exp_alerts:
+          - exp_labels: {ns: billing, queue: sync, kind: activity, severity: critical}
+            exp_annotations: {summary: "No workers are polling or holding tasks on billing/sync (activity) but tasks are waiting"}
+      - {eval_time: 14m, alertname: SutraQueueHasNoWorkers, exp_alerts: []}
+
+  - name: backlog with no workers alerts but empty or polled queues do not
+    interval: 1m
+    input_series:
+      - series: 'sutra_queue_ready_tasks{ns="billing",queue="dead",kind="activity"}'
+        values: '1x5'
+      - series: 'sutra_queue_ready_tasks{ns="billing",queue="empty",kind="activity"}'
+        values: '0x5'
+      - series: 'sutra_queue_ready_tasks{ns="billing",queue="polled",kind="activity"}'
+        values: '1x5'
+      - series: 'sutra_pollers_waiting{ns="billing",queue="polled",kind="activity",instance="b"}'
+        values: '1x5'
+    alert_rule_test:
+      - {eval_time: 4m, alertname: SutraQueueHasNoWorkers, exp_alerts: []}
+      - eval_time: 5m
+        alertname: SutraQueueHasNoWorkers
+        exp_alerts:
+          - exp_labels: {ns: billing, queue: dead, kind: activity, severity: critical}
+            exp_annotations: {summary: "No workers are polling or holding tasks on billing/dead (activity) but tasks are waiting"}
+
+  - name: old backlog uses strict threshold and waits five minutes
+    interval: 1m
+    input_series:
+      - series: 'sutra_queue_oldest_ready_seconds{ns="billing",queue="sync",kind="activity",instance="a"}'
+        values: '299 300 301x5 299'
+      - series: 'sutra_queue_oldest_ready_seconds{ns="billing",queue="sync",kind="activity",instance="b"}'
+        values: '299 300 301x5 299'
+    alert_rule_test:
+      - {eval_time: 1m, alertname: SutraBacklogOld, exp_alerts: []}
+      - {eval_time: 6m, alertname: SutraBacklogOld, exp_alerts: []}
+      - eval_time: 7m
+        alertname: SutraBacklogOld
+        exp_alerts:
+          - exp_labels: {ns: billing, queue: sync, kind: activity, severity: warning}
+            exp_annotations: {summary: "Oldest waiting task on billing/sync is 5m 1s old"}
+      - {eval_time: 8m, alertname: SutraBacklogOld, exp_alerts: []}
+
+  - name: blocked runs count once across replicas and clear on recovery
+    interval: 1m
+    input_series:
+      - series: 'sutra_runs_blocked{ns="billing",instance="a"}'
+        values: '0 2x2 0'
+      - series: 'sutra_runs_blocked{ns="billing",instance="b"}'
+        values: '0 2x2 0'
+    alert_rule_test:
+      - {eval_time: 2m, alertname: SutraRunsBlocked, exp_alerts: []}
+      - eval_time: 3m
+        alertname: SutraRunsBlocked
+        exp_alerts:
+          - exp_labels: {ns: billing, severity: critical}
+            exp_annotations: {summary: "2 run(s) in billing are BLOCKED: workflow code no longer matches their journal"}
+      - {eval_time: 4m, alertname: SutraRunsBlocked, exp_alerts: []}
+
+  - name: timer lag uses strict threshold and waits two minutes
+    interval: 1m
+    input_series:
+      - series: 'sutra_timer_lag_seconds{instance="a"}'
+        values: '59 60 61x2 60'
+      - series: 'sutra_timer_lag_seconds{instance="b"}'
+        values: '59 60 60x3'
+    alert_rule_test:
+      - {eval_time: 1m, alertname: SutraTimerLag, exp_alerts: []}
+      - {eval_time: 3m, alertname: SutraTimerLag, exp_alerts: []}
+      - eval_time: 4m
+        alertname: SutraTimerLag
+        exp_alerts:
+          - exp_labels: {severity: critical}
+            exp_annotations: {summary: "Timers are firing 1m 1s late"}
+      - {eval_time: 5m, alertname: SutraTimerLag, exp_alerts: []}
