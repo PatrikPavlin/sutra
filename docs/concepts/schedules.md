@@ -258,7 +258,7 @@ The backfill is `COMPLETED` when every fire time is handled and its runs have cl
 
 ### Cancel
 
-`cancel` stops new runs from starting. Runs that already started keep going. To cancel those too, use a [bulk operation](search-and-bulk-operations.md#bulk-operations) filtered by the backfill's exact `sutra.backfill` tag.
+`cancel` stops new runs from starting. Runs that already started keep going. To cancel those too, use a [bulk operation](search-and-bulk-operations.md#bulk-operations) filtered by the backfill's exact `sutra.backfill` tag. Use the tag as a filter only if your schedule actions and workflows leave it to Sutra: the tag is searchable metadata, not an immutable ownership field.
 
 1. Cancel the backfill first. A client key is sufficient for this call:
 
@@ -279,7 +279,7 @@ The backfill is `COMPLETED` when every fire time is handled and its runs have cl
      -d "{\"action\":\"cancel\",\"filter\":{\"tags\":{\"sutra.backfill\":\"$BACKFILL_ID\"}}}"
    ```
 
-3. Check the returned count and sample runs. If the count is zero, there is nothing to cancel. Otherwise set `COUNT` to that count and create the operation with the same filter:
+3. Check the returned count and sample runs (at most 20). Confirm `backfill_id` matches the intended backfill. If the tag may have been assigned to other runs or changed on backfill runs, inspect the open runs instead and use verified, explicit `run_ids` with the bulk API. With the tag maintained correctly, a zero count means there are no matching open runs. Otherwise set `COUNT` to that count and create the operation with the same filter:
 
    ```bash
    curl --fail-with-body -sS -X POST \
@@ -290,7 +290,7 @@ The backfill is `COMPLETED` when every fire time is handled and its runs have cl
           \"request_id\":\"cancel-backfill-$BACKFILL_ID\"}"
    ```
 
-   If the count changes (a run may finish while you preview), the server responds with `409 CONFLICT`; preview again before retrying. Use the same request ID for retries of an already submitted operation. Check the operation and its items until it is done. A successful cancel requests workflow cancellation; code that handles cancellation may take time to finish. Other runs, including normal fires of this schedule, are outside the tag filter.
+   If the count changes (a run may finish while you preview), creation responds with `409 CONFLICT`; preview again before retrying. This verifies the count, not the identity of each run; the operation snapshots the matching runs at creation. Use the same request ID when retrying an already submitted operation. Check the operation and its items until it is done. A successful cancel requests workflow cancellation; code that handles cancellation may take time to finish. If more runs need cancellation after the operation ends (for example, a run continued as new before its cancel was processed), preview again and use a new request ID for the new operation. Other runs, including normal fires of this schedule, are outside the filter as long as they do not carry this backfill's tag.
 
 ### Failure cases
 
