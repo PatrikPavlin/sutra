@@ -60,6 +60,7 @@
 - Storage over time now counts the full gap when `SUTRA_STORAGE_INTERVAL` is longer than 2 hours.
 - The Go SDK now panics with a clear message when a workflow or activity name is registered twice on one worker or `Replayer`, or when something is registered after the worker started. Before this, the last registration won, and a late one could race with running tasks or never get a task. A worker that starts with nothing registered logs a warning. Before you upgrade, check that your code registers each name once and before `Start` or `Run`.
 - Workflow code that waits with the wrong context, such as the outer one inside `sutra.Go`, now fails the workflow task with a message that says so. Before this, the worker hung: the task kept its slot, `Worker.Stop` never returned and the run showed no error.
+- The console Workflows page now shows search results in a real table, so screen readers read each value with its column name and table navigation keys work.
 - The console dialog that shows a new API key no longer closes on Escape. The key is shown only once, so use the close icon or button.
 - Switching tabs on a workflow page in the console no longer replaces the whole page with a loading screen, and keyboard focus stays on the tab. Input, Result and State load inside their own tab and show their own errors.
 - Opening a backfill link in the console scrolls to the selected backfill once. Progress updates no longer pull the page back after you scroll away.
