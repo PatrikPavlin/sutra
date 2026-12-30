@@ -81,7 +81,7 @@ The server in the alert is still being scraped, but its database gauges are old 
 
 ### SutraQueueHasNoWorkers (critical)
 
-Tasks are waiting, but no worker is polling that queue.
+Tasks are waiting, but no worker is polling or holding a task of that kind on the queue. A busy worker may have no open polls while its slots are full; leased tasks suppress this alert. A crashed worker may still hold leases until the reaper releases them. Use `SutraBacklogOld` to detect a growing delay even while workers hold tasks.
 
 1. Check that the worker deployment for the queue is running. Look at its pod or process list.
 2. Check the worker logs for connection errors to Sutra. A wrong or revoked key gets `401`. A worker key used to start workflows gets `403`.
