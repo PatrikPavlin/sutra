@@ -264,12 +264,13 @@ type TimeoutParentIn struct {
 	ChildID      string `json:"child_id"`
 	ChildSleepMS int    `json:"child_sleep_ms"`
 	ChildRunTOms int    `json:"child_run_timeout_ms"`
+	ClosePolicy  string `json:"parent_close_policy"`
 }
 
 // TimeoutParentWF starts a sleeping child with a run timeout and reports how the child ended.
 func TimeoutParentWF(ctx sutra.Context, in TimeoutParentIn) (string, error) {
 	_, err := sutra.ExecuteChildWorkflow[string](ctx, sutra.ChildOptions{ID: in.ChildID,
-		RunTimeout: time.Duration(in.ChildRunTOms) * time.Millisecond}, "SleepWF", SleepIn{SleepMS: in.ChildSleepMS}).Get(ctx)
+		RunTimeout: time.Duration(in.ChildRunTOms) * time.Millisecond, ParentClosePolicy: in.ClosePolicy}, "SleepWF", SleepIn{SleepMS: in.ChildSleepMS}).Get(ctx)
 	if err != nil {
 		return "child failed: " + err.Error(), nil
 	}
