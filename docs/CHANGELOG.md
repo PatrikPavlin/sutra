@@ -4,7 +4,7 @@
 
 - Manual schedule triggers accept a request ID to avoid duplicate runs after a lost reply. The Go SDK supplies one per call; upgrade the server for retry safety.
 - Shared SDK replay tests now cover canceling earlier than the recorded history and version markers across a historical signal wait.
-- The schedules guide shows how to stop a canceled backfill’s open runs with a tag-filtered bulk cancel without touching other runs.
+- The schedules guide shows how to stop a canceled backfill’s open runs with a tag-filtered bulk cancel.
 - The console now shows one connection error for failed background requests and clears it when a request succeeds. Failed actions still show their own errors.
 - Two servers that start together during an upgrade no longer deadlock when a migration builds an index. Before this, Postgres ended one of them: a server tried again by itself, but `sutra migrate` failed.
 - Each server now reports when it last refreshed all database metrics and how many refreshes failed. A failed query leaves the previous values in place. Upgrade the servers before loading the new `SutraDatabaseMetricsStale` alert.
