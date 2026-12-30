@@ -135,6 +135,16 @@ opts := sutra.WorkerOptions{
 | Name | Type | Labels | Meaning |
 |---|---|---|---|
 | `sutra_usage_flush_errors_total` | counter | none | Failed writes of usage counts to Postgres. The counts are kept and tried again on the next flush. See [Usage](../concepts/usage.md#how-counts-are-saved). |
+| `sutra_storage_measurement_errors_total` | counter | none | Storage measurements that failed on this replica. A replica that skips a measurement because another one is doing it does not count. |
+| `sutra_storage_measurement_age_seconds` | gauge | none | Seconds since any replica last completed a storage measurement. Read from Postgres, so it is the same on every replica and survives a restart. `0` before the first measurement and when `SUTRA_STORAGE_INTERVAL` is `0`. |
+
+Storage limits use the last measured size, so an old measurement can refuse starts, or allow them, when it should not. The age normally stays a little above `SUTRA_STORAGE_INTERVAL` at most. To be told that measuring stopped, alert on an age well past the interval. With the default `1h`:
+
+```promql
+max(sutra_storage_measurement_age_seconds) > 3 * 3600
+```
+
+The age stays `0` if no measurement ever succeeded. Watch `sutra_storage_measurement_errors_total` for that case.
 
 ### Supervision and panics
 

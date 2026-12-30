@@ -74,6 +74,10 @@ var (
 		Name: "sutra_loop_healthy", Help: "1 if the background loop is healthy, 0 if it is stuck or crash-looping."}, []string{"loop"})
 	UsageFlushErrors = promauto.NewCounter(prometheus.CounterOpts{
 		Name: "sutra_usage_flush_errors_total", Help: "Failed writes of usage counts (they are kept and retried)."})
+	StorageMeasurementErrors = promauto.NewCounter(prometheus.CounterOpts{
+		Name: "sutra_storage_measurement_errors_total", Help: "Storage measurements that failed on this replica (skipping one because another replica measures is not a failure)."})
+	StorageMeasurementAge = promauto.NewGauge(prometheus.GaugeOpts{
+		Name: "sutra_storage_measurement_age_seconds", Help: "Seconds since any replica last completed a storage measurement. 0 if there is none yet or measuring is switched off."})
 
 	NamespaceLimitRejections = promauto.NewCounterVec(prometheus.CounterOpts{
 		Name: "sutra_namespace_limit_rejections_total", Help: "External starts refused with 429 by a namespace limit, by reason (error code)."}, []string{"ns", "reason"})
