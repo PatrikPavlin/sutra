@@ -53,6 +53,24 @@ test('countdowns and attempts read well', () => {
   assert.equal(formatBytes(1536), '1.5 KB');
 });
 
+test('countdowns change units exactly at a minute, an hour and a day', () => {
+  const [minute, hour, day] = [60_000, 3_600_000, 86_400_000];
+  const cases = [
+    [0, '0s'],
+    [999, '0s'],
+    [minute - 1, '59s'],
+    [minute, '1m 0s'],
+    [hour - 1, '59m 59s'],
+    [hour, '1h 0m'],
+    [day - 1, '23h 59m'],
+    [day, '1d 0h'],
+    [NaN, '—'],
+    [Infinity, '—'],
+    [-Infinity, '—'],
+  ];
+  for (const [ms, text] of cases) assert.equal(formatCountdown(ms), text, `${ms} ms`);
+});
+
 test('gantt places a 200-day retrying step and its retry ticks', () => {
   const day = 86_400_000;
   const start = Date.parse('2026-05-10T00:00:00Z');
