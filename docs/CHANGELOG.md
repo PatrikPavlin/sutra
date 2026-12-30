@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.1.0-beta.7 (unreleased)
+
+- The Helm chart now runs the server with a read-only root filesystem. The server keeps nothing on local disk.
+
 ## v0.1.0-beta.6 (2026-12-30)
 
 - Clarified archive contents, timed-out run retention, payload cleanup settings and metric labels, and the immediate requeue of expired workflow task leases. No server behavior changed.
