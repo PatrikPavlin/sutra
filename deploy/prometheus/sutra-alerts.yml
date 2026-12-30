@@ -13,10 +13,11 @@ groups:
       - alert: SutraQueueHasNoWorkers
         expr: max by (ns, queue, kind) (sutra_queue_ready_tasks) > 0
           unless on (ns, queue, kind) sum by (ns, queue, kind) (sutra_pollers_waiting) > 0
+          unless on (ns, queue, kind) max by (ns, queue, kind) (sutra_queue_running_tasks) > 0
         for: 5m
         labels: { severity: critical }
         annotations:
-          summary: "No workers are polling {{ $labels.ns }}/{{ $labels.queue }} ({{ $labels.kind }}) but tasks are waiting"
+          summary: "No workers are polling or holding tasks on {{ $labels.ns }}/{{ $labels.queue }} ({{ $labels.kind }}) but tasks are waiting"
       - alert: SutraBacklogOld
         expr: max by (ns, queue, kind) (sutra_queue_oldest_ready_seconds) > 300
         for: 5m
