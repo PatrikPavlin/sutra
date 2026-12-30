@@ -32,7 +32,7 @@ sutra.NewSelector(ctx).
 ```
 
 Rules:
-- For a future, the function should call `Get` on it.
+- For a future, the function should call `Get` on it. A finished future stays ready even after `Get`; to collect several futures, [build a fresh selector of the remaining ones each round](../guides/moving-from-temporal.md#collect-several-activity-results-with-a-selector).
 - For a signal channel, the function must call `Receive` to take the signal. If it does not, the signal stays unread.
 - If two cases are ready at the same time, the **one added first wins**. This is the same on every replay.
 
