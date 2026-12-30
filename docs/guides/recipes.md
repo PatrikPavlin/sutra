@@ -243,6 +243,8 @@ More: [signal-with-start](../concepts/signal-with-start.md).
 
 A two-hour import crashes after 90 minutes. Report progress as you go, and the next attempt continues from there. This is an activity, not a workflow.
 
+To see how it works, [run a CSV import and kill the worker halfway through](../../examples/import/).
+
 ```go
 func ImportRows(ctx context.Context, rows int) (int, error) {
 	done := 0
