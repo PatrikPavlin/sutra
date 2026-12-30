@@ -2,6 +2,8 @@
 
 **Result: failed.** The run was healthy for about 43.5 hours, then stopped keeping up with new work. It ended after 46.2 of 48 hours. No acknowledged workflow was lost.
 
+**Update:** with the fix below, the [same test passed on 29 December](2026-12-29-vm-endurance.md).
+
 **VM:** 2 vCPUs, 8 GB of memory, a 60 GB `pd-standard` disk, shared by every container  
 **Build:** trial build from before beta.4  
 **Load:** 10 workflows per second with three 200 ms activities each
@@ -41,7 +43,7 @@ For the 780 start requests with an unknown outcome, the database holds 174 compl
 
 The storage measurement reads all retained history, including finished runs. Each server keeps its own timer, so three servers measured about three times per interval instead of once. The disk shows matching read bursts of up to 32 MB/s, each series repeating about every 64 minutes. [Google's formula](https://docs.cloud.google.com/compute/docs/disks/performance) gives a disk of this type and size about 7 MB/s.
 
-This explanation fits the timing. It is not proven until a run with the measurement fixed stays healthy.
+This explanation fits the timing. A [later run with the measurement fixed](2026-12-29-vm-endurance.md) stayed healthy for 48 hours.
 
 The test supervisor also added load. It counted all rows of the `runs` table every minute.
 

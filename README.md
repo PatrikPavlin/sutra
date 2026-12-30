@@ -211,7 +211,7 @@ Sutra targets Go teams operating a single cluster. It has no built-in cross-regi
 
 ## Performance and recovery
 
-**Endurance limit.** In a separate [pre-beta.4 VM trial](https://github.com/debrajrout/sutra/blob/main/docs/testing/results/2026-12-22-vm-endurance-progress.md), the queue grew after 43.5 hours. The run stopped early with 48,905 unfinished workflows. The shorter trials below do not establish sustained throughput.
+**Endurance.** A small VM completed [1,728,000 workflows in 48 hours](https://github.com/debrajrout/sutra/blob/main/docs/testing/results/2026-12-29-vm-endurance.md) with none lost, including a database failover. Three short slowdowns on the first day are not explained yet. It ran a development build from after beta.5. An [earlier run](https://github.com/debrajrout/sutra/blob/main/docs/testing/results/2026-12-22-vm-endurance-progress.md) without the storage measurement fix fell behind after 43.5 hours.
 
 Sutra completed **10,605,650 workflows across 1,161 phases** in independent Mac and Windows trials. The tests recorded at least **117,251,164 history events**. These totals span fresh databases and different configurations.
 
