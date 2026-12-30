@@ -17,10 +17,16 @@ spec:
   template:
     metadata:
       labels: *labels
+      {{- with .Values.podAnnotations }}
+      annotations: {{ . | toJson }}
+      {{- end }}
     spec:
       automountServiceAccountToken: false
       {{- with .Values.nodeSelector }}
       nodeSelector: {{ . | toJson }}
+      {{- end }}
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets: {{ . | toJson }}
       {{- end }}
       terminationGracePeriodSeconds: 60
       securityContext:
@@ -55,6 +61,9 @@ apiVersion: v1
 kind: Service
 metadata:
   name: {{ .Release.Name }}-sutra
+  labels:
+    app.kubernetes.io/name: sutra
+    app.kubernetes.io/instance: {{ .Release.Name | quote }}
 spec:
   type: ClusterIP
   ports: [{name: http, port: 7233, targetPort: http}]

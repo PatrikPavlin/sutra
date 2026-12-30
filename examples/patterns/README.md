@@ -19,6 +19,8 @@ To run one check, use `go run ./examples/patterns payment` or substitute a name 
 | review | A fixture drafts a reply. The client signals approval once the workflow publishes its waiting state. | `approved: follow up on demo` |
 | batch | Two CSV activities are scheduled before the workflow waits for either result. Headers are excluded. | `3 rows` |
 
+The webhook activity does not follow redirects. A 3xx reply returns `redirected, not delivered`, because the default Go client would turn a 302 into a GET without the payload and count the reply to that as a delivery. Point the endpoint at its final address instead.
+
 Read [workflows.go](workflows.go) for the decisions, [providers.go](providers.go) for the activities and [main.go](main.go) for worker setup and result checks. To try rejection, change the review signal in main.go to `false` and the expected result to `rejected`. Without a signal, the one-minute timer returns `expired`.
 
 ## Before connecting real services

@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { CheckCircle2, ChevronRight } from "lucide-react";
-import { ErrorCard } from "@/components/ErrorCard";
+import { ErrorCard, RefreshNotice } from "@/components/ErrorCard";
 import { Skeleton } from "@/components/ui/skeleton";
 import { RelativeTime } from "@/components/RelativeTime";
 import { useWorkflows } from "../../workflows/hooks";
@@ -20,20 +20,33 @@ export function RecentFailures() {
       </div>
     );
   }
-  if (q.isError) return <ErrorCard title="Recent failures couldn’t be loaded" error={q.error} onRetry={() => q.refetch()} />;
+  if (q.isError && q.data === undefined) return <ErrorCard title="Recent failures couldn’t be loaded" error={q.error} onRetry={() => q.refetch()} />;
   const runs = q.data ?? [];
   if (runs.length === 0) {
     return (
-      <div className="flex items-center gap-3 px-5 py-6 text-sm text-muted-foreground">
-        <span className="flex h-9 w-9 items-center justify-center rounded-full bg-success/12 text-success">
-          <CheckCircle2 className="h-4 w-4" />
-        </span>
-        No failed or timed-out runs found.
-      </div>
+      <>
+        {q.isError && q.data !== undefined && (
+          <div className="px-5 pt-3">
+            <RefreshNotice error={q.error} onRetry={() => q.refetch()} />
+          </div>
+        )}
+        <div className="flex items-center gap-3 px-5 py-6 text-sm text-muted-foreground">
+          <span className="flex h-9 w-9 items-center justify-center rounded-full bg-success/12 text-success">
+            <CheckCircle2 className="h-4 w-4" />
+          </span>
+          No failed or timed-out runs found.
+        </div>
+      </>
     );
   }
   return (
-    <ul className="divide-y">
+    <>
+      {q.isError && q.data !== undefined && (
+        <div className="px-5 pt-3">
+          <RefreshNotice error={q.error} onRetry={() => q.refetch()} />
+        </div>
+      )}
+      <ul className="divide-y">
       {runs.map((r) => (
         <li key={r.run_id}>
           <Link to={workflowLink(r.workflow_id, r.run_id)} className="group flex items-center gap-3 px-5 py-3 transition-colors hover:bg-accent/60">
@@ -55,6 +68,7 @@ export function RecentFailures() {
           </Link>
         </li>
       ))}
-    </ul>
+      </ul>
+    </>
   );
 }

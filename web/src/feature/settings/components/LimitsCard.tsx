@@ -1,3 +1,4 @@
+import { RefreshNotice } from "@/components/ErrorCard";
 import { useEffect, useState } from "react";
 import { Gauge } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -48,9 +49,14 @@ export function LimitsCard() {
         </span>
       }
     >
+      {status.isError && status.data !== undefined && (
+        <div className="mb-4">
+          <RefreshNotice error={status.error} onRetry={() => status.refetch()} />
+        </div>
+      )}
       {status.isLoading ? (
         <Skeleton className="h-40 w-full" />
-      ) : status.isError ? (
+      ) : status.isError && status.data === undefined ? (
         <p className="text-sm text-muted-foreground">Limits couldn't be loaded.</p>
       ) : (
         <form

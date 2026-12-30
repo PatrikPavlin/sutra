@@ -91,12 +91,12 @@ The repository holds four Go modules. `go test ./...` in one of them does not to
 
 | Module | What it is | Run its tests |
 |---|---|---|
-| [`go.mod`](../../go.mod) | The server and the examples | `go test -race ./internal/... ./cmd/sutra` |
+| [`go.mod`](../../go.mod) | The server and the examples | `go test -race ./internal/... ./cmd/sutra ./examples/...` |
 | [`sdk/go.mod`](../../sdk/go.mod) | The Go SDK | `go -C sdk test -race ./...` |
 | [`mcp/go.mod`](../../mcp/go.mod) | The MCP server | `go -C mcp test -race ./...` |
 | [`test/compare/temporal/go.mod`](../../test/compare/temporal/go.mod) | The Temporal comparison | `go -C test/compare/temporal test ./...` |
 
-`make test` runs the first two rows. The examples have their own tests: `go test ./examples/...`. The server and the comparison use the SDK from this checkout, so run their tests too when you change `sdk/`. `git ls-files '*go.mod'` lists every module.
+`make test` runs the first two rows. It also covers the examples. `make test-python` runs the tests of the link checker and the failover monitor. The server and the comparison use the SDK from this checkout, so run their tests too when you change `sdk/`. `git ls-files '*go.mod'` lists every module.
 
 ## Where does new code go?
 

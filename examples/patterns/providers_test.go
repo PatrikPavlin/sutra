@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 	"net/http/httptest"
+	"sync/atomic"
 	"testing"
 )
 
@@ -34,6 +35,26 @@ func TestDelivery(t *testing.T) {
 		server.Close()
 		if got != tc.want || (err != nil) != tc.retry {
 			t.Fatalf("HTTP %d returned %q, %v", tc.status, got, err)
+		}
+	}
+}
+
+func TestDeliveryDoesNotFollowRedirects(t *testing.T) {
+	for _, status := range []int{http.StatusFound, http.StatusTemporaryRedirect} {
+		var followed atomic.Int32
+		target := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			followed.Add(1)
+			w.WriteHeader(204)
+		}))
+		server := httptest.NewServer(http.RedirectHandler(target.URL, status))
+		got, err := deliverTo(server.URL)(context.Background(), "demo")
+		server.Close()
+		target.Close()
+		if got != "redirected, not delivered" || err != nil {
+			t.Errorf("HTTP %d returned %q, %v", status, got, err)
+		}
+		if n := followed.Load(); n != 0 {
+			t.Errorf("HTTP %d: the redirect target got %d requests", status, n)
 		}
 	}
 }

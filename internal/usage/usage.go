@@ -74,6 +74,7 @@ func RunStorage(ctx context.Context, db *store.DB, interval time.Duration, log *
 		start := time.Now()
 		wait, err := db.MeasureStorageIfDue(ctx, 20*time.Millisecond, interval)
 		if err != nil && ctx.Err() == nil {
+			metrics.StorageMeasurementErrors.Inc()
 			log.Warn("storage measurement failed", "error", err)
 		} else if ctx.Err() == nil {
 			log.Debug("storage measurement checked", "took", time.Since(start), "next_check", wait)

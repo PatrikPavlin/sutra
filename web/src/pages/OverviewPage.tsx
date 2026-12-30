@@ -6,7 +6,7 @@ import { PageContainer } from "../components/ui/PageContainer";
 import { PageHeader } from "../components/ui/PageHeader";
 import { Skeleton } from "../components/ui/skeleton";
 import { Sparkline } from "../components/ui/StatCard";
-import { ErrorCard } from "../components/ErrorCard";
+import { ErrorCard, RefreshNotice } from "../components/ErrorCard";
 import { useState } from "react";
 import { SectionCard } from "../components/SectionCard";
 import { STATUS_LABEL, STATUS_TEXT } from "../feature/workflows/status";
@@ -127,7 +127,11 @@ function OverviewPage() {
         }
       />
 
-      {stats.isError && <ErrorCard title={data ? "Refresh failed. Showing the last available counts." : "Stats couldn't be loaded"} error={stats.error} onRetry={() => stats.refetch()} />}
+      {stats.isError && (data ? (
+        <RefreshNotice message="Refresh failed. Showing the last available counts." error={stats.error} onRetry={() => stats.refetch()} />
+      ) : (
+        <ErrorCard title="Stats couldn't be loaded" error={stats.error} onRetry={() => stats.refetch()} />
+      ))}
       {data ? (
         <>
           <Workload stats={data} samples={samples} />

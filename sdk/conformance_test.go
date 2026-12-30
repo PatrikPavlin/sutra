@@ -96,6 +96,16 @@ var conformanceWorkflows = map[string]workflowDef{
 		after := GetVersion(ctx, "after", DefaultVersion, 2)
 		return [2]int{before, after}, nil
 	}),
+	"ChildLoop": def(func(ctx Context, n int) (int, error) {
+		v, err := ExecuteChildWorkflow[int](ctx, ChildOptions{ID: "child", Queue: "q-child"}, "Double", n).Get(ctx)
+		if err != nil {
+			return 0, err
+		}
+		if n < 3 {
+			return 0, NewContinueAsNewError(ctx, v)
+		}
+		return v, nil
+	}),
 	"Collect": def(func(ctx Context, _ any) ([]any, error) {
 		if err := Sleep(ctx, 90*time.Second); err != nil {
 			return nil, err

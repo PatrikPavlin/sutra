@@ -10,7 +10,7 @@ import { PageContainer } from "../components/ui/PageContainer";
 import { PageHeader } from "../components/ui/PageHeader";
 import { SelectField } from "../components/ui/select";
 import { TableSkeleton } from "../components/ui/TableSkeleton";
-import { ErrorCard } from "../components/ErrorCard";
+import { ErrorCard, RefreshNotice } from "../components/ErrorCard";
 import { BulkActionDialog, type BulkTarget } from "../feature/bulk/components/BulkActionDialog";
 import { useAccess } from "../feature/auth/permissions";
 import { SearchFilters } from "../feature/workflows/components/SearchFilters";
@@ -231,7 +231,7 @@ function WorkflowsPage() {
           </>
         )}
       </Card>
-      {query.isError && query.data && <ErrorCard title="Refresh failed. Showing the last results." error={query.error} onRetry={() => query.refetch()} />}
+      {query.isError && query.data && <RefreshNotice error={query.error} onRetry={() => query.refetch()} />}
 
       <StartWorkflowDialog open={starting} onOpenChange={setStarting} />
       <BulkActionDialog target={bulkTarget} open={!!bulkTarget} onOpenChange={(o) => !o && setBulkTarget(null)} />

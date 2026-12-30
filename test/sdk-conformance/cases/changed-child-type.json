@@ -1,0 +1,44 @@
+{
+  "about": "Changing the child workflow type must reject the recorded history.",
+  "workflow": "ChildLoop",
+  "tasks": [
+    {
+      "about": "The old worker started OldDouble. The new worker calls Double and must fail replay.",
+      "receive": {
+        "task_id": 102,
+        "lease_token": "lease-2",
+        "attempt": 1,
+        "task_number": 2,
+        "run": {
+          "run_id": "00000000-0000-4000-8000-000000000001",
+          "workflow_id": "wf-old-child-loop",
+          "workflow_type": "ChildLoop",
+          "queue": "q",
+          "status": "RUNNING",
+          "input": 4,
+          "task_count": 1,
+          "created_at": "2026-01-01T00:00:00Z"
+        },
+        "steps": [
+          {
+            "seq": 1,
+            "kind": "child",
+            "name": "OldDouble",
+            "status": "COMPLETED",
+            "output": 8,
+            "attempt": 0,
+            "scheduled_task": 1,
+            "child_run_id": "00000000-0000-4000-8000-000000000002",
+            "scheduled_at": "2026-01-01T00:00:00Z",
+            "started_at": "2026-01-01T00:00:00Z",
+            "closed_at": "2026-01-01T00:00:00Z"
+          }
+        ],
+        "signals": []
+      },
+      "fail": {
+        "type": "NonDeterminism"
+      }
+    }
+  ]
+}

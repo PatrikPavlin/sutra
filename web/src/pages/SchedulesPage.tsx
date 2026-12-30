@@ -10,7 +10,7 @@ import { FilterToolbar } from "../components/ui/FilterToolbar";
 import { PageContainer } from "../components/ui/PageContainer";
 import { PageHeader } from "../components/ui/PageHeader";
 import { TableSkeleton } from "../components/ui/TableSkeleton";
-import { ErrorCard } from "../components/ErrorCard";
+import { ErrorCard, RefreshNotice } from "../components/ErrorCard";
 import { SchedulesTable } from "../feature/schedules/components/SchedulesTable";
 import { useSchedules } from "../feature/schedules/hooks";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
@@ -40,9 +40,10 @@ function SchedulesPage() {
           </Button>
         }
       />
+      {query.isError && query.data !== undefined && <RefreshNotice error={query.error} onRetry={() => query.refetch()} />}
       {query.isLoading ? (
         <TableSkeleton rows={5} />
-      ) : query.isError ? (
+      ) : query.isError && query.data === undefined ? (
         <ErrorCard title="Schedules couldn't be loaded" error={query.error} onRetry={() => query.refetch()} />
       ) : (query.data ?? []).length === 0 ? (
         <EmptyState

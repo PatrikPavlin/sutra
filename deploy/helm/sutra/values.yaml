@@ -3,8 +3,16 @@ image:
   tag: ""
   pullPolicy: IfNotPresent
 replicas: 1
+# Names of existing registry Secrets, for example [{name: registry-login}].
+imagePullSecrets: []
 existingSecret: sutra-server
 resources: {}
+# Needs the Prometheus Operator in the cluster.
+serviceMonitor:
+  enabled: false
+  interval: 15s
+  labels: {}
+podAnnotations: {}
 nodeSelector:
   kubernetes.io/os: linux
   kubernetes.io/arch: amd64

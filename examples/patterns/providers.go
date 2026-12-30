@@ -66,6 +66,13 @@ func (f *fixtures) receive(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(204)
 }
 
+// webhookClient returns a redirect to the caller instead of following it. By default Go
+// follows one: a 302 turns the POST into a GET without the payload, and a 307 sends the
+// payload and its key on to an address nobody configured.
+var webhookClient = &http.Client{
+	CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
+}
+
 func deliverTo(endpoint string) func(context.Context, string) (string, error) {
 	return func(ctx context.Context, id string) (string, error) {
 		req, err := http.NewRequestWithContext(ctx, http.MethodPost, endpoint, strings.NewReader(id))
@@ -73,7 +80,7 @@ func deliverTo(endpoint string) func(context.Context, string) (string, error) {
 			return "", err
 		}
 		req.Header.Set("Idempotency-Key", sutra.GetActivityInfo(ctx).IdempotencyKey)
-		res, err := http.DefaultClient.Do(req)
+		res, err := webhookClient.Do(req)
 		if err != nil {
 			return "", err
 		}
@@ -83,6 +90,9 @@ func deliverTo(endpoint string) func(context.Context, string) (string, error) {
 		}
 		if res.StatusCode >= 400 {
 			return "rejected", nil
+		}
+		if res.StatusCode >= 300 {
+			return "redirected, not delivered", nil // a retry gets the same answer: fix the endpoint
 		}
 		return "delivered", nil
 	}

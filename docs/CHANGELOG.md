@@ -2,15 +2,19 @@
 
 ## v0.1.0-beta.6 (unreleased)
 
-- A [CSV import example](../examples/import/) shows how to resume from a heartbeat after a worker dies.
+- Clarified archive contents, timed-out run retention, payload cleanup settings and metric labels, and the immediate requeue of expired workflow task leases. No server behavior changed.
 - Manual schedule triggers accept a request ID to avoid duplicate runs after a lost reply. The Go SDK supplies one per call; upgrade the server for retry safety.
 - Shared SDK replay tests now cover canceling earlier than the recorded history and version markers across a historical signal wait.
+- Shared SDK replay tests now cover child workflow results and continuing as new on a fresh worker.
+- The schedules guide shows how to stop a canceled backfill’s open runs with a tag-filtered bulk cancel.
 - The console now shows one connection error for failed background requests and clears it when a request succeeds. Failed actions still show their own errors.
 - Two servers that start together during an upgrade no longer deadlock when a migration builds an index. Before this, Postgres ended one of them: a server tried again by itself, but `sutra migrate` failed.
 - Each server now reports when it last refreshed all database metrics and how many refreshes failed. A failed query leaves the previous values in place. Upgrade the servers before loading the new `SutraDatabaseMetricsStale` alert.
 - The tutorial and expense recipe now return cancellation while waiting for approval. The timer retry example uses one activity attempt per loop, and the deadline example uses replay-safe workflow time.
+- A [CSV import example](../examples/import/) shows how to resume from a heartbeat after a worker dies.
 - Servers now recheck the payload bucket’s soft-delete retention every hour, so the warning can clear without a restart.
 - The console Overview lists timed-out runs alongside failed runs in Recent failures. Each row shows its status, and the link opens the same search.
+- Console pages keep previously loaded data visible when a background refresh fails and offer a retry, preserving open workflow details and dialogs.
 - The restore drill now exits 2 for missing settings, incomplete arguments and connection failures. It also detects active payload cleanup on large metrics pages.
 - The Go SDK worker now logs an error line when an activity panics, with the activity name, workflow ID, run ID, attempt and the stack. Before this, the log said nothing and only the short `Panic` message reached the server. The failure sent to the server stays short and has no stack.
 - Console copy buttons now report blocked clipboard access. If copying a new API key fails, the console selects the key and explains how to copy it manually.
@@ -18,11 +22,13 @@
 - Go workers now report rejected activity results immediately instead of waiting for a timeout. An oversized result (413) fails with `ActivityResultTooLarge` without retrying the activity. A bad request (400) fails with `ActivityResultRejected` and follows the retry policy. Rebuild workers to pick up the fix.
 - The Runs tab and the timeline of an open workflow now refresh their child workflows every five seconds, like the rest of the page. Before this, a finished child could stay "Running" and a new child was missing until you pressed Refresh. The list of children no longer reads their inputs and results from the database.
 - Backfill times that daylight saving skips, such as 02:30 on 8 March 2026 in `America/New_York`, now move to just after the gap in the console. Before this, zones behind UTC moved them one hour earlier, which could add a run to the backfill.
+- The Helm chart can create a ServiceMonitor for the Prometheus Operator with `serviceMonitor.enabled=true`. It sets the job name to `sutra`, which the alert rules expect. It is off by default.
 - A misspelled `view` on `GET /workflows/{id}` or its `/history`, or `order` on its `/events`, now gets `400`. Before this it was ignored, so the reply could hold the full payloads or list the oldest events first. Scripts that send other values must be fixed before upgrading.
 - The Go SDK now warns, once per attempt, when `RecordHeartbeat` cannot save progress: the activity has no `HeartbeatTimeout`, or the details cannot be encoded as JSON. Details that cannot be encoded no longer replace the last good ones with an empty heartbeat.
 - When a Go SDK call's context ends while the client is retrying, the error now also says why the last attempt failed, such as `context deadline exceeded; last failure: ... connection refused`. `errors.Is` still matches the context error and `errors.As` finds the last `*APIError`. Code that compares the error with `==` must use `errors.Is`.
 - Fixed the Usage chart axis so action counts use whole-number steps, and numbers that round to a million show `1M` instead of `1000k`.
 - The Usage page now keeps the selected period in its link, such as `?period=previous` or `?from=2026-11-01&to=2026-11-15`, so a reload or a shared link shows the same dates.
+- The no-workers alert stays quiet when workers are busy holding tasks on the same queue and task kind. It starts counting the waiting period when the last lease is released or reaped and no workers poll. Alert rule tests now run in CI.
 - The two archive alerts stay quiet when no GCS bucket is configured. Upgrade the servers before loading the updated rules, which use the new `sutra_archiver_enabled` gauge.
 - The Workflows page now shows only the last value entered for each tag key, matching the filter used for search and bulk actions.
 - `sutra verify-payloads` now exits with `2`, not `0`, when no object is missing but some could not be checked, for example because the bucket cannot be read. It also shows the first error. Exit code `1` still means missing objects.
@@ -31,12 +37,14 @@
 - The log now names each database migration when it starts and when it finishes, with the time it took, and says when a server waits for another one to migrate. `sutra migrate` no longer logs "migrations applied" after an error.
 - `sutra server`, `migrate` and `verify-payloads` check their arguments before reading any settings. `-h` and `--help` show help, and an unknown flag or extra argument exits with code `2`. Before this, `sutra migrate --help` applied the pending migrations.
 - `sutra-history -diff` accepts `-ignore-inputs` after both filenames and reports unreadable or invalid files with exit code `2`, so scripts can reserve `1` for differences.
+- The Temporal migration guide now maps workers and replay tests, explains missing equivalents, and shows how to collect each activity result once with a fresh selector.
 - The Go SDK now sends unsent heartbeat progress before it reports a failed activity attempt or releases it at shutdown, so the next attempt repeats less work. Rebuild workers to get this.
 - `sutra help`, `-h` and `--help` now list commands without database settings. Unknown commands show an error and the same help.
 - The server now logs a warning at start for each `SUTRA_*` variable it does not know, such as `SUTRA_STICKEY`, and suggests the closest real name. It still starts, and values are never logged.
 - Fixed lost context when an activity, `sutra.Run` or a workflow wraps a `sutra.Error`. The type and retry setting are kept, and the message is now the full wrapped text. A wrapped cancellation returned by `sutra.Run` is a new value, so `err == sutra.ErrCanceled` and `errors.Is(err, sutra.ErrCanceled)` are false for it. To detect it, use `sutra.IsCanceled`. Rebuild workers with the updated Go SDK to get the fix.
 - `Authorization: bearer <key>` now works in any letter case, and a `401` reply names the scheme in `WWW-Authenticate`. Before this, a lowercase `bearer` got "missing API key".
 - The server now stops with a config error for a zero or negative poll timeout, workflow task lease, or timer, reaper, scheduler, archive or metrics interval, and for a `SUTRA_LOG_LEVEL` other than `debug`, `info`, `warn` or `error` (any letter case). Check these settings before upgrading.
+- New metrics show when storage measurements stop: `sutra_storage_measurement_errors_total` counts failed ones and `sutra_storage_measurement_age_seconds` is the time since the last good one by any server. Upgrade the servers before alerting on them.
 - Fixed heavy database reads on large databases. The [storage measurement](concepts/usage.md#storage) now reads each finished run once instead of all history every time, and all servers share one schedule. Before this, three servers measured about three times per interval.
 - The [Sutra MCP server](https://github.com/debrajrout/sutra/blob/main/mcp/README.md) has a new read-only tool for reader keys, `sutra_list_schedules`. It shows if a schedule is paused, when it fires next and how many fires were skipped, without its input, tags or note.
 - Payload cleanup no longer counts every row in `payload_refs` on each pass. Nothing used that count, and on a large database it was a slow read. The metrics stay the same.
@@ -56,10 +64,12 @@
 - Storage over time now counts the full gap when `SUTRA_STORAGE_INTERVAL` is longer than 2 hours.
 - The Go SDK now panics with a clear message when a workflow or activity name is registered twice on one worker or `Replayer`, or when something is registered after the worker started. Before this, the last registration won, and a late one could race with running tasks or never get a task. A worker that starts with nothing registered logs a warning. Before you upgrade, check that your code registers each name once and before `Start` or `Run`.
 - Workflow code that waits with the wrong context, such as the outer one inside `sutra.Go`, now fails the workflow task with a message that says so. Before this, the worker hung: the task kept its slot, `Worker.Stop` never returned and the run showed no error.
+- The console Workflows page now shows search results in a real table, so screen readers read each value with its column name and table navigation keys work.
 - The console dialog that shows a new API key no longer closes on Escape. The key is shown only once, so use the close icon or button.
 - Switching tabs on a workflow page in the console no longer replaces the whole page with a loading screen, and keyboard focus stays on the tab. Input, Result and State load inside their own tab and show their own errors.
 - Opening a backfill link in the console scrolls to the selected backfill once. Progress updates no longer pull the page back after you scroll away.
 - A retried signal is no longer delivered twice when the workflow continues as new between the first send and the retry. The server now also looks for the request ID in the earlier runs of the chain that closed in the last 10 minutes. If you set `RetryFor` above that, see [duplicate sends](concepts/signals.md#duplicate-sends-request-id).
+- The Helm chart accepts `imagePullSecrets` for a registry that needs a login, and `podAnnotations` for tools that restart pods when a Secret changes. Both are empty by default.
 - The server and demo images now use Alpine 3.25, which gets security updates until November 2028. Alpine 3.21 no longer gets them. No action is needed when you upgrade.
 
 Migration 0033 is additive. The first measurement after the upgrade reads all finished runs once.

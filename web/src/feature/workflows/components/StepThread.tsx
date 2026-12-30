@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { Check, ChevronDown, Cpu, GitBranch, Mail, Timer, X, Zap, type LucideIcon } from "lucide-react";
 import { useStep } from "../hooks";
-import { ErrorCard } from "@/components/ErrorCard";
+import { ErrorCard, RefreshNotice } from "@/components/ErrorCard";
 import { Input } from "@/components/ui/input";
 import { DataPagination } from "@/components/ui/DataPagination";
 import { Segmented } from "@/components/ui/segmented";
@@ -42,7 +42,9 @@ const closed = (s: Step) => s.status === "COMPLETED" || s.status === "FAILED" ||
  * thread joins finished steps; it turns dashed where the run is still waiting.
  * Click a step to see its input, output, heartbeat and error.
  */
-export function StepThread({ steps, run, childRuns, pendingActivities, focusSeq }: { pendingActivities?: Record<number, HistoryPendingActivity>; steps: Step[]; run: Run; childRuns?: Run[]; /** Open this step, page to it and scroll it into view. */ focusSeq?: number }) {
+type RefreshErrorReporter = (key: string, entry: { error: unknown; refetch: () => unknown } | null) => void;
+
+export function StepThread({ steps, run, childRuns, pendingActivities, focusSeq, onRefreshError }: { pendingActivities?: Record<number, HistoryPendingActivity>; steps: Step[]; run: Run; childRuns?: Run[]; /** Open this step, page to it and scroll it into view. */ focusSeq?: number; onRefreshError?: RefreshErrorReporter }) {
   const now = useNow(5_000);
   const [open, setOpen] = useState<Set<number>>(() => new Set(focusSeq !== undefined ? [focusSeq] : []));
   const focusRef = useRef<HTMLLIElement | null>(null);
@@ -157,7 +159,7 @@ export function StepThread({ steps, run, childRuns, pendingActivities, focusSeq 
               </button>
               {expanded && (
                 <div className="border-t px-3 py-4 sm:px-4 animate-in fade-in duration-150">
-                  <StepDetail run={run} pending={pendingActivities?.[step.seq]} step={step} childRun={step.child_run_id ? childById.get(step.child_run_id) : undefined} />
+                  <StepDetail run={run} pending={pendingActivities?.[step.seq]} step={step} childRun={step.child_run_id ? childById.get(step.child_run_id) : undefined} onRefreshError={onRefreshError} />
                 </div>
               )}
             </div>
@@ -196,13 +198,27 @@ export function StepThread({ steps, run, childRuns, pendingActivities, focusSeq 
   );
 }
 
-function StepDetail({ step: summary, run, childRun, pending }: { pending?: HistoryPendingActivity; step: Step; run: Run; childRun?: Run }) {
+function StepDetail({ step: summary, run, childRun, pending, onRefreshError }: { pending?: HistoryPendingActivity; step: Step; run: Run; childRun?: Run; onRefreshError?: RefreshErrorReporter }) {
   const detail = useStep(run.workflow_id, run.run_id, summary.seq, isOpen(run.status));
-  if (detail.isError) return <ErrorCard title="Step details couldn’t be loaded" error={detail.error} onRetry={() => detail.refetch()} />;
+  const refetchRef = useRef(detail.refetch);
+  refetchRef.current = detail.refetch;
+  const hasStaleError = detail.isError && detail.data !== undefined;
+  useEffect(() => {
+    if (!onRefreshError) return;
+    const key = `step-${summary.seq}`;
+    if (hasStaleError) {
+      onRefreshError(key, { error: detail.error, refetch: () => refetchRef.current() });
+    } else {
+      onRefreshError(key, null);
+    }
+    return () => onRefreshError(key, null);
+  }, [onRefreshError, summary.seq, hasStaleError, detail.error]);
+  if (detail.isError && detail.data === undefined) return <ErrorCard title="Step details couldn’t be loaded" error={detail.error} onRetry={() => detail.refetch()} />;
   if (!detail.data) return <p role="status" className="text-sm text-muted-foreground">Loading step details…</p>;
   const step = detail.data;
   return (
     <div className="space-y-4">
+      {!onRefreshError && hasStaleError && <RefreshNotice error={detail.error} onRetry={() => detail.refetch()} />}
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
         {pending && <>
           <Stat label="Assigned worker" value={pending.worker || "Awaiting pickup"} full />
@@ -254,7 +270,7 @@ function StepDetail({ step: summary, run, childRun, pending }: { pending?: Histo
         <JsonView label="Output" value={step.output} empty={step.closed_at ? "No output" : "Not finished yet"} />
       </div>
       {hasValue(step.heartbeat) && <JsonView label="Heartbeat details" value={step.heartbeat} />}
-      <StepEvents run={run} seq={step.seq} stepLink={() => ""} limit={20} showStepLink={false} />
+      <StepEvents run={run} seq={step.seq} stepLink={() => ""} limit={20} showStepLink={false} onRefreshError={onRefreshError} />
     </div>
   );
 }

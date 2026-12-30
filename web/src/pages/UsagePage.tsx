@@ -9,7 +9,7 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { Segmented } from "@/components/ui/segmented";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { ErrorCard } from "@/components/ErrorCard";
+import { ErrorCard, RefreshNotice } from "@/components/ErrorCard";
 import { RelativeTime } from "@/components/RelativeTime";
 import { SectionCard } from "@/components/SectionCard";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
@@ -85,6 +85,7 @@ export default function UsagePage() {
         <span className="text-xs text-muted-foreground">{customError ?? `${rangeLabel(range.from, range.to)} · UTC`}</span>
       </div>
 
+      {usage.isError && data && <RefreshNotice error={usage.error} onRetry={() => usage.refetch()} />}
       {usage.isError && !data ? (
         <ErrorCard title="Usage couldn't be loaded" error={usage.error} onRetry={() => usage.refetch()} />
       ) : !data ? (

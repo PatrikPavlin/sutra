@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   ArrowDownWideNarrow,
@@ -25,7 +25,7 @@ import { Segmented } from "@/components/ui/segmented";
 import { SelectField } from "@/components/ui/select";
 import { TableSkeleton } from "@/components/ui/TableSkeleton";
 import { Countdown } from "@/components/Countdown";
-import { ErrorCard } from "@/components/ErrorCard";
+import { ErrorCard, RefreshNotice } from "@/components/ErrorCard";
 import { JsonView } from "@/components/JsonView";
 import { RelativeTime } from "@/components/RelativeTime";
 import { useNow } from "@/hooks/useNow";
@@ -84,18 +84,22 @@ function typesFor(f: Filter): string[] | undefined {
  * a compact one-row-per-step view, or the raw JSON. Pages come from the
  * server with a cursor, so very long histories stay fast.
  */
+type RefreshErrorReporter = (key: string, entry: { error: unknown; refetch: () => unknown } | null) => void;
+
 export function EventHistory({
   run,
   steps,
   pending,
   stepLink,
   pendingLink,
+  onRefreshError,
 }: {
   run: Run;
   steps: Step[];
   pending: PendingActivity[];
   stepLink: (seq: number) => string;
   pendingLink: string;
+  onRefreshError?: RefreshErrorReporter;
 }) {
   const live = isOpen(run.status);
   const [mode, setMode] = useState<Mode>("all");
@@ -122,6 +126,19 @@ export function EventHistory({
   const events = data?.events ?? [];
   const next = data?.next;
   const attemptCap = data?.attempt_event_cap;
+  const refetchRef = useRef(query.refetch);
+  refetchRef.current = query.refetch;
+  const hasStaleError = mode !== "compact" && query.isError && data !== undefined;
+  useEffect(() => {
+    if (!onRefreshError) return;
+    const key = "events";
+    if (hasStaleError) {
+      onRefreshError(key, { error: query.error, refetch: () => refetchRef.current() });
+    } else {
+      onRefreshError(key, null);
+    }
+    return () => onRefreshError(key, null);
+  }, [onRefreshError, hasStaleError, query.error]);
 
   const goTo = (p: number) => {
     if (p > page && next) {
@@ -189,9 +206,10 @@ export function EventHistory({
         </span>
       </div>
 
+      {!onRefreshError && hasStaleError && <RefreshNotice error={query.error} onRetry={() => query.refetch()} />}
       {mode === "compact" ? (
-        <CompactView run={run} steps={steps} pending={pending} stepLink={stepLink} />
-      ) : query.isError ? (
+        <CompactView run={run} steps={steps} pending={pending} stepLink={stepLink} onRefreshError={onRefreshError} />
+      ) : query.isError && !data ? (
         <ErrorCard title="Events couldn't be loaded" error={query.error} onRetry={() => query.refetch()} />
       ) : !data ? (
         <TableSkeleton rows={6} />
@@ -390,7 +408,7 @@ function PendingRow({ p, link, cap }: { p: PendingActivity; link: string; cap?: 
 }
 
 /** One row per step: what it was, how it ended, how many attempts, how long. */
-function CompactView({ run, steps, pending, stepLink }: { run: Run; steps: Step[]; pending: PendingActivity[]; stepLink: (seq: number) => string }) {
+function CompactView({ run, steps, pending, stepLink, onRefreshError }: { run: Run; steps: Step[]; pending: PendingActivity[]; stepLink: (seq: number) => string; onRefreshError?: RefreshErrorReporter }) {
   const now = useNow(5_000);
   const pendingBySeq = useMemo(() => new Map(pending.map((p) => [p.seq, p])), [pending]);
   const runOpen = isOpen(run.status);
@@ -454,7 +472,7 @@ function CompactView({ run, steps, pending, stepLink }: { run: Run; steps: Step[
               </button>
               {expanded && (
                 <div className="space-y-2 px-4 pb-4">
-                  <StepEvents run={run} seq={s.seq} stepLink={stepLink} limit={10} />
+                  <StepEvents run={run} seq={s.seq} stepLink={stepLink} limit={10} onRefreshError={onRefreshError} />
                   <Link to={stepLink(s.seq)} className="text-xs font-medium text-primary hover:underline">
                     Open step #{s.seq} in the timeline
                   </Link>
@@ -491,6 +509,7 @@ export function StepEvents({
   stepLink,
   limit = 50,
   showStepLink = true,
+  onRefreshError,
 }: {
   run: Run;
   seq: number;
@@ -498,10 +517,24 @@ export function StepEvents({
   limit?: number;
   /** Off inside the timeline, where the step is already open. */
   showStepLink?: boolean;
+  onRefreshError?: RefreshErrorReporter;
 }) {
   const q = useEvents(run.workflow_id, run.run_id, { seq, limit, order: "desc" }, isOpen(run.status));
   const [open, setOpen] = useState<Set<number>>(new Set());
-  if (q.isError) return <ErrorCard title="This step's events couldn't be loaded" error={q.error} onRetry={() => q.refetch()} />;
+  const refetchRef = useRef(q.refetch);
+  refetchRef.current = q.refetch;
+  const hasStaleError = q.isError && q.data !== undefined;
+  useEffect(() => {
+    if (!onRefreshError) return;
+    const key = `step-events-${seq}`;
+    if (hasStaleError) {
+      onRefreshError(key, { error: q.error, refetch: () => refetchRef.current() });
+    } else {
+      onRefreshError(key, null);
+    }
+    return () => onRefreshError(key, null);
+  }, [onRefreshError, seq, hasStaleError, q.error]);
+  if (q.isError && q.data === undefined) return <ErrorCard title="This step's events couldn't be loaded" error={q.error} onRetry={() => q.refetch()} />;
   if (!q.data) return <p role="status" className="text-xs text-muted-foreground">Loading this step's events…</p>;
   const events = q.data.events ?? [];
   const failures = events.filter((e) => e.type === "ActivityAttemptFailed");
@@ -509,6 +542,11 @@ export function StepEvents({
   const note = attemptsThinned(lastAttempt + 1, q.data.attempt_event_cap) ? thinnedAttemptsNote(q.data.attempt_event_cap) : null;
   return (
     <div className="rounded-lg border bg-card">
+      {!onRefreshError && hasStaleError && (
+        <div className="border-b p-2">
+          <RefreshNotice error={q.error} onRetry={() => q.refetch()} />
+        </div>
+      )}
       <p className="border-b px-3 py-1.5 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
         Step #{seq} events · newest first{q.data.next ? ` · latest ${limit}` : ""}
       </p>

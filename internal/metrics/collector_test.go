@@ -19,7 +19,7 @@ type testGaugeSource struct {
 
 func (db *testGaugeSource) Gauges(context.Context) (*store.GaugeSnapshot, error) {
 	db.pass++
-	return &store.GaugeSnapshot{Queues: []store.QueueGauge{
+	return &store.GaugeSnapshot{StorageAge: 7200, Queues: []store.QueueGauge{
 		{NS: "test", Queue: "q", Kind: "activity", Ready: db.pass},
 	}}, nil
 }
@@ -72,7 +72,7 @@ func TestCollectorRefresh(t *testing.T) {
 			}
 		}
 
-		go RunCollector(ctx, db, interval, slog.New(slog.DiscardHandler))
+		go RunCollector(ctx, db, interval, time.Hour, slog.New(slog.DiscardHandler))
 		first := time.Now()
 		check(first, 0, 1)
 
@@ -93,4 +93,18 @@ func TestCollectorRefresh(t *testing.T) {
 		cancel()
 		check(last, 2, 3)
 	})
+}
+
+func TestStorageAgeOnlyWhenMeasuring(t *testing.T) {
+	for _, tc := range []struct {
+		interval time.Duration
+		want     float64
+	}{{time.Hour, 7200}, {0, 0}} { // 0 switches measuring off, so nothing is overdue
+		if err := collect(t.Context(), &testGaugeSource{}, tc.interval > 0); err != nil {
+			t.Fatal(err)
+		}
+		if got := metricValue(t, StorageMeasurementAge); got != tc.want {
+			t.Errorf("interval %v: age = %v, want %v", tc.interval, got, tc.want)
+		}
+	}
 }

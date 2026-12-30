@@ -5,7 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { TableSkeleton } from "@/components/ui/TableSkeleton";
-import { ErrorCard } from "@/components/ErrorCard";
+import { ErrorCard, RefreshNotice } from "@/components/ErrorCard";
 import { RelativeTime } from "@/components/RelativeTime";
 import { formatDateTime, formatNumber } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -37,20 +37,32 @@ export function BackfillsList({ scheduleId, tz, highlight }: { scheduleId: strin
   }, [highlight, q.data, q.isSuccess]);
 
   if (q.isLoading) return <TableSkeleton rows={2} />;
-  if (q.isError) return <ErrorCard title="Backfills couldn't be loaded" error={q.error} onRetry={() => q.refetch()} />;
+  if (q.isError && q.data === undefined) return <ErrorCard title="Backfills couldn't be loaded" error={q.error} onRetry={() => q.refetch()} />;
   const list = q.data ?? [];
   if (list.length === 0) {
     return (
-      <div className="flex items-center gap-3 px-5 py-6 text-sm text-muted-foreground">
-        <span className="flex h-9 w-9 items-center justify-center rounded-full bg-thread/12 text-thread-strong dark:text-thread">
-          <History className="h-4 w-4" />
-        </span>
-        No backfills yet. Use Backfill to start this schedule's workflow for past fire times.
-      </div>
+      <>
+        {q.isError && q.data !== undefined && (
+          <div className="px-5 pt-3">
+            <RefreshNotice error={q.error} onRetry={() => q.refetch()} />
+          </div>
+        )}
+        <div className="flex items-center gap-3 px-5 py-6 text-sm text-muted-foreground">
+          <span className="flex h-9 w-9 items-center justify-center rounded-full bg-thread/12 text-thread-strong dark:text-thread">
+            <History className="h-4 w-4" />
+          </span>
+          No backfills yet. Use Backfill to start this schedule's workflow for past fire times.
+        </div>
+      </>
     );
   }
   return (
     <>
+      {q.isError && q.data !== undefined && (
+        <div className="px-5 py-2">
+          <RefreshNotice error={q.error} onRetry={() => q.refetch()} />
+        </div>
+      )}
       <div className="grid grid-cols-[7rem_minmax(13rem,1fr)_minmax(16rem,1.4fr)_minmax(9rem,0.7fr)_minmax(10rem,0.9fr)_auto] gap-4 border-b bg-muted/40 px-5 py-2 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
         <span>Status</span>
         <span>Fire times ({tz})</span>

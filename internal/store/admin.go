@@ -470,6 +470,7 @@ type GaugeSnapshot struct {
 	ScheduleLag float64
 	DeadlineLag float64
 	ArchiveLag  float64
+	StorageAge  float64 // since the last storage measurement; 0 = never measured
 }
 
 // Gauges reads the numbers the metrics endpoint exports.
@@ -545,5 +546,13 @@ func (db *DB) Gauges(ctx context.Context) (*GaugeSnapshot, error) {
         FROM namespaces n CROSS JOIN LATERAL (
             SELECT closed_at FROM runs WHERE ns=n.name AND closed_at IS NOT NULL ORDER BY closed_at LIMIT 1
         ) oldest`).Scan(&g.ArchiveLag)
+	if err != nil {
+		return nil, err
+	}
+	// The same row the measurement schedule looks at. A namespace that is being deleted
+	// is no longer measured, so its old row must not count.
+	err = db.Pool.QueryRow(ctx, `SELECT coalesce(greatest(0, extract(epoch FROM now() - max(s.measured_at))), 0)
+		FROM namespace_storage s JOIN namespaces n ON n.id = s.namespace_id
+		WHERE n.deleting_at IS NULL AND n.deleted_at IS NULL`).Scan(&g.StorageAge)
 	return g, err
 }
