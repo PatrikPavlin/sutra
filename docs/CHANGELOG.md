@@ -1,6 +1,6 @@
 # Changelog
 
-## v0.1.0-beta.6 (unreleased)
+## v0.1.0-beta.6 (2026-12-30)
 
 - Clarified archive contents, timed-out run retention, payload cleanup settings and metric labels, and the immediate requeue of expired workflow task leases. No server behavior changed.
 - Manual schedule triggers accept a request ID to avoid duplicate runs after a lost reply. The Go SDK supplies one per call; upgrade the server for retry safety.
