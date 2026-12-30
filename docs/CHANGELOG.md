@@ -6,6 +6,7 @@
 
 ## v0.1.0-beta.6 (2026-12-30)
 
+- The Helm chart can run the pods with their own Kubernetes service account, for access to a Cloud Storage bucket on GKE. Set `serviceAccount.create`, or `serviceAccount.name` for an account that exists. The default does not change.
 - Clarified archive contents, timed-out run retention, payload cleanup settings and metric labels, and the immediate requeue of expired workflow task leases. No server behavior changed.
 - Manual schedule triggers accept a request ID to avoid duplicate runs after a lost reply. The Go SDK supplies one per call; upgrade the server for retry safety.
 - Backfills of interval schedules with a `start_at` now use the same times as the normal runs, so `skip_existing` works. Periods backfilled before this upgrade run once more if you backfill them again. Let running backfills finish before upgrading.
