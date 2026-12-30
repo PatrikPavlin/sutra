@@ -14,11 +14,11 @@ jobs:
       - name: Load the reviewed manifest for this revision
         env:
           GH_TOKEN: ${{ github.token }}
-          MANIFEST: 0d9630e7fb4a881f83ce07f21d7fc436c644301b185757bed6a828f7e8d35279
+          MANIFEST: 71c4f3e1945731f93959ec1294bb73ed1433a2f7822be7328750a63e6a2a3797
         run: |
           set -euo pipefail
           gh api -H 'Accept: application/vnd.github.raw+json' \
-            "repos/$GITHUB_REPOSITORY/contents/.github/releases/v0.1.0-beta.5.sha256?ref=$GITHUB_SHA" > SHA256SUMS
+            "repos/$GITHUB_REPOSITORY/contents/.github/releases/v0.1.0-beta.6.sha256?ref=$GITHUB_SHA" > SHA256SUMS
           echo "$MANIFEST  SHA256SUMS" | sha256sum -c -
           cp SHA256SUMS subjects.txt
           sha256sum SHA256SUMS >> subjects.txt
@@ -29,4 +29,4 @@ jobs:
           create-storage-record: false
           predicate-type: https://github.com/debrajrout/sutra/release-checksums/v1
           predicate: >-
-            {"tag":"v0.1.0-beta.5","source":"232dfc7ec530c884ab8d26b06c07ad0c4f00a010","build":"local"}
+            {"tag":"v0.1.0-beta.6","source":"1c0e9bff913246240280526073ea06968cff7145","build":"local"}
