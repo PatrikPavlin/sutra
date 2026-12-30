@@ -28,11 +28,15 @@ Replace the example registry with one your nodes can pull from. For the packaged
 | image.repository | ghcr.io/debrajrout/sutra | Image name without tag |
 | image.tag | Chart appVersion | Explicit matching version |
 | image.pullPolicy | IfNotPresent | Kubernetes pull strategy |
+| imagePullSecrets | [] | Existing registry Secrets in the release namespace, as a list of `name` entries. |
 | existingSecret | sutra-server | Secret in the release namespace |
 | resources | {} | Container requests and limits. Size from measured workloads. |
+| podAnnotations | {} | Annotations on the server pods. Changing one starts a rollout. |
 | serviceMonitor.enabled | false | Create a ServiceMonitor. Needs the Prometheus Operator in the cluster. |
 | serviceMonitor.interval | 15s | How often Prometheus scrapes each pod. |
 | serviceMonitor.labels | {} | Extra labels, for a Prometheus that selects ServiceMonitors by label. |
+
+If your registry needs a login, create its Secret first and add `--set 'imagePullSecrets[0].name=registry-login'`. The chart does not accept registry passwords. Sutra reads its Secret only at startup, so a tool that restarts pods after a Secret change can use `--set-string 'podAnnotations.example\.org/restart=1'`.
 
 ## Scrape metrics with the Prometheus Operator
 
