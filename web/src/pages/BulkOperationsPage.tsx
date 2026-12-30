@@ -9,7 +9,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { PageContainer } from "@/components/ui/PageContainer";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { TableSkeleton } from "@/components/ui/TableSkeleton";
-import { ErrorCard } from "@/components/ErrorCard";
+import { ErrorCard, RefreshNotice } from "@/components/ErrorCard";
 import { RelativeTime } from "@/components/RelativeTime";
 import { BulkProgress } from "@/feature/bulk/components/BulkProgress";
 import { useBulkOperations } from "@/feature/bulk/hooks";
@@ -31,6 +31,7 @@ export default function BulkOperationsPage() {
   const next = q.data?.next;
   return (
     <PageContainer width="wide">
+      {q.isError && q.data !== undefined && <RefreshNotice error={q.error} onRetry={() => q.refetch()} />}
       <PageHeader
         title="Bulk operations"
         description="Cancel, terminate or signal many runs at once. Start one from the Workflows page: select runs, or act on everything a search matches."

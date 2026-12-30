@@ -8,7 +8,7 @@ import { PageContainer } from "../components/ui/PageContainer";
 import { PagedList } from "../components/ui/PagedList";
 import { PageHeader } from "../components/ui/PageHeader";
 import { Skeleton } from "../components/ui/skeleton";
-import { ErrorCard } from "../components/ErrorCard";
+import { ErrorCard, RefreshNotice } from "../components/ErrorCard";
 import { SectionCard } from "../components/SectionCard";
 import { useAccess } from "../feature/auth/permissions";
 import { EditGroupDialog } from "../feature/queues/components/EditGroupDialog";
@@ -46,11 +46,16 @@ function QueuesPage() {
 
       <FilterToolbar search={search} searchLabel="Search queues" searchPlaceholder="Search queue name…" onSearchChange={value => setParams(value ? {queue: value} : {}, {replace: true})} />
       <SectionCard title="Queues" padded={false}>
+        {queues.isError && queues.data !== undefined && (
+          <div className="px-5 pt-3">
+            <RefreshNotice error={queues.error} onRetry={() => queues.refetch()} />
+          </div>
+        )}
         {queues.isLoading ? (
           <div className="p-4">
             <Skeleton className="h-24 w-full" />
           </div>
-        ) : queues.isError ? (
+        ) : queues.isError && queues.data === undefined ? (
           <div className="p-4">
             <ErrorCard title="Queues couldn't be loaded" error={queues.error} onRetry={() => queues.refetch()} />
           </div>
@@ -89,11 +94,16 @@ function QueuesPage() {
         <p className="border-b px-5 py-3 text-xs text-muted-foreground">
           Runs started with the same concurrency key share a limit. Extra runs wait as Queued until a slot frees up.
         </p>
+        {groups.isError && groups.data !== undefined && (
+          <div className="px-5 pt-3">
+            <RefreshNotice error={groups.error} onRetry={() => groups.refetch()} />
+          </div>
+        )}
         {groups.isLoading ? (
           <div className="p-4">
             <Skeleton className="h-16 w-full" />
           </div>
-        ) : groups.isError ? (
+        ) : groups.isError && groups.data === undefined ? (
           <div className="p-4">
             <ErrorCard title="Concurrency groups couldn't be loaded" error={groups.error} onRetry={() => groups.refetch()} />
           </div>

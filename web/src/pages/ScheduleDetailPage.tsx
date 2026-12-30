@@ -12,7 +12,7 @@ import { Label } from "../components/ui/label";
 import { PageContainer } from "../components/ui/PageContainer";
 import { Stat } from "../components/ui/Stat";
 import { DetailHeader } from "../components/DetailHeader";
-import { ErrorCard } from "../components/ErrorCard";
+import { ErrorCard, RefreshNotice } from "../components/ErrorCard";
 import { JsonView } from "../components/JsonView";
 import { RelativeTime } from "../components/RelativeTime";
 import { SectionCard } from "../components/SectionCard";
@@ -43,8 +43,8 @@ function ScheduleDetailPage() {
   }, [dialog, s?.note]);
 
   if (query.isLoading) return <DetailPageSkeleton cards={3} />;
-  if (query.isError || !s) {
-    const notFound = query.error instanceof ApiError && query.error.status === 404;
+  const notFound = query.error instanceof ApiError && query.error.status === 404;
+  if (notFound || !s) {
     return (
       <PageContainer width="wide">
         {notFound ? (
@@ -70,6 +70,7 @@ function ScheduleDetailPage() {
 
   return (
     <PageContainer width="wide">
+      {query.isError && query.data !== undefined && <RefreshNotice error={query.error} onRetry={() => query.refetch()} />}
       <DetailHeader
         pid="Schedule"
         title={<span className="break-all font-mono">{s.id}</span>}

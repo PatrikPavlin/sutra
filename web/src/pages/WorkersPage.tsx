@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Cpu, RefreshCw } from "lucide-react";
-import { ErrorCard } from "@/components/ErrorCard";
+import { ErrorCard, RefreshNotice } from "@/components/ErrorCard";
 import { RelativeTime } from "@/components/RelativeTime";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -27,6 +27,7 @@ export default function WorkersPage() {
     <PageContainer width="xl">
       <PageHeader title="Workers" description="Worker identities holding active tasks in this namespace. Idle pollers have no task lease and appear here once they pick up work."
         actions={<Button size="sm" variant="outline" disabled={query.isFetching} onClick={() => query.refetch()}><RefreshCw /> Refresh</Button>} />
+      {query.isError && query.data !== undefined && <RefreshNotice error={query.error} onRetry={() => query.refetch()} />}
       <Card className="overflow-hidden">
         <div className="space-y-3 border-b p-4">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -35,7 +36,7 @@ export default function WorkersPage() {
           </div>
           <FilterToolbar search={search} searchLabel="Search workers or queues" searchPlaceholder="Search worker or queue" onSearchChange={value => { setSearch(value); paging.resetPage(); }} />
         </div>
-        {query.isError ? <ErrorCard title="Workers couldn’t be loaded" error={query.error} onRetry={() => query.refetch()} /> :
+        {query.isError && query.data === undefined ? <ErrorCard title="Workers couldn’t be loaded" error={query.error} onRetry={() => query.refetch()} /> :
           query.isLoading ? <TableSkeleton rows={4} /> :
           rows.length === 0 ? <EmptyState icon={<Cpu />} title={term ? "No matching workers" : "No active assignments"} description={term ? "Try another worker or queue name." : "Check queue backlog to see whether tasks are waiting for pickup."}
             action={<Button variant="outline" size="sm" asChild><Link to="/console/queues">View queues</Link></Button>} /> :
