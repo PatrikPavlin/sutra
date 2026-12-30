@@ -28,6 +28,8 @@ SAMPLE_GRACE = 300
 def schedule_for(seconds):
     if seconds == 1800:
         return [(180,'worker-a'),(360,'sutra-2'),(600,'primary'),(1200,'worker-b'),(1440,'sutra-3')]
+    if seconds == 7200:
+        return [(600,'worker-a'),(1200,'sutra-2'),(2400,'sutra-1'),(3600,'primary'),(4800,'worker-b'),(5700,'sutra-3'),(6600,'sutra-2')]
     if seconds != 172800:
         raise ValueError('unknown duration')
     services = ['worker-a','sutra-2','worker-b','sutra-3','worker-a','sutra-1','worker-b','sutra-2']

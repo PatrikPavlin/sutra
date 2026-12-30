@@ -1,11 +1,11 @@
 #!/bin/bash
 # Run one trial on a Linux host from a bundle made by bundle.sh.
-# Usage: sudo ./vm.sh trial|endurance   (run it under systemd-run so it survives logout)
+# Usage: sudo ./vm.sh trial|release|endurance   (run it under systemd-run so it survives logout)
 # Starting it again while its run is active continues supervising that run. It never starts a second one.
 set -euo pipefail
 umask 077
 bundle=$(cd "$(dirname "$0")" && pwd)
-case "${1:-}" in trial) duration=1800 ;; endurance) duration=172800 ;; *) echo "Use trial or endurance" >&2; exit 2 ;; esac
+case "${1:-}" in trial) duration=1800 ;; release) duration=7200 ;; endurance) duration=172800 ;; *) echo "Use trial, release or endurance" >&2; exit 2 ;; esac
 unset COMPOSE_FILE COMPOSE_PROFILES
 active=$bundle/active          # holds the run directory from setup until the run ends
 paused=$bundle/paused-timers   # update timers to start again when the run ends

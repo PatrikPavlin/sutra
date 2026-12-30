@@ -20,6 +20,10 @@ The promotion time includes the kill and role checks. The first observed new com
 
 Review the logs and free disk space before designing a longer run. Both modes allow up to 15 minutes for outstanding work to finish. Neither launches another run automatically.
 
+## 2-hour release mode
+
+Use `release` to check the final build before a release. It offers the same load for 7,200 seconds and expects 72,000 completed runs and 216,000 completed steps. Workers are killed at minutes 10 and 80, servers at 20, 40, 95 and 110, and the primary at 60.
+
 ## 48-hour endurance mode
 
 Run `./test/failover/start.sh endurance` once. Keep Docker Desktop and the logged-in Mac session running on AC power with the lid open. The background monitor prevents idle sleep only. The same private topology accepts 10 workflows per second for 172,800 seconds. The audit expects 1,728,000 completed runs and 5,184,000 completed steps. It streams database IDs into a comparison against the client log.
@@ -38,7 +42,7 @@ test/failover/bundle.sh HEAD /tmp/sutra-bundle        # on your machine
 sudo systemd-run --unit=sutra-trial sh -c '/data/sutra-bundle/vm.sh trial > /data/sutra-bundle/trial.log 2>&1'
 ```
 
-Use `endurance` instead of `trial` for 48 hours. Do not set `RuntimeMaxSec`. The monitor has its own time limit.
+Use `release` instead of `trial` for two hours, or `endurance` for 48 hours. Do not set `RuntimeMaxSec`. The monitor has its own time limit.
 
 - **One run per host.** `vm.sh` refuses to start while another run is supervised, while containers from another run are up, or while a package update is running.
 - **Service restarts.** If the unit is restarted, for example by a package update, `vm.sh` continues supervising the same run. A monitor that is killed also continues. The timeline shows `resumed` with the seconds without a monitor. The final audit records `monitor_restarts` and `unmonitored_seconds`. An interruption that was due during the gap runs late.

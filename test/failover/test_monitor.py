@@ -56,6 +56,12 @@ class AuditTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             monitor.schedule_for(999)
 
+    def test_release(self):
+        schedule = monitor.schedule_for(7200)
+        self.assertEqual(schedule, sorted(schedule))
+        self.assertEqual([at for at, service in schedule if service == 'primary'], [3600])
+        self.assertLess(schedule[-1][0], 7200-300)
+
     def test_sample_counts_only_new_runs(self):
         a, b = str(monitor.UUID(int=7)), str(monitor.UUID(int=9))
         usage = monitor.shutil._ntuple_diskusage(0, 0, 50*1024**3)

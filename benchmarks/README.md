@@ -2,6 +2,8 @@
 
 [Mac and Windows recovery report](results/2026-12-14-15/report.md) · [Mac phase data](results/2026-12-14-15/mac.csv)
 
+Run `python3 benchmarks/totals.py` for the total of all runs, including the [endurance runs](results/endurance/report.md).
+
 Run `python3 benchmarks/combined.py` to verify 10,605,650 completions across 1,161 phases. The report separates recovery outcomes from throughput and lists the limits of each trial.
 
 ## Windows beta.2
