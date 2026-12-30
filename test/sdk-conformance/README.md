@@ -4,7 +4,7 @@ Every Sutra SDK must pass these tests, whatever language it's written in. They c
 
 You don't need a server or Docker. Each test gives your worker a task, as JSON, and says what it must send back. The rules behind them are on the [worker protocol](../../docs/reference/worker-protocol.md) page.
 
-These cases cover activities, timers, signals, saved values, terminal activity failures after a retry, timer cancellation, versions and code that changed. Child workflows come in [#256](https://github.com/debrajrout/sutra/issues/256).
+These cases cover activities, timers, signals, saved values, terminal activity failures after a retry, timer cancellation, versions, child results, continue-as-new and code that changed. Further cancellation cases are tracked in [#256](https://github.com/debrajrout/sutra/issues/256).
 
 ## Run them in your SDK
 
@@ -114,6 +114,13 @@ Same as CancelTimer, except cancel the scope *before* waiting for `stop`. It mus
 3. Get the version named `after` for range -1 to 2.
 4. Return the two versions as a list. The old worker waited for the signal without either version call. A cold upgraded worker replaying the wait uses -1 before the signal and records version 2 only after it.
 
+### ChildLoop
+
+1. Start child workflow `Double` with ID `child`, queue `q-child`, and the parent's integer input. Use the default parent-close policy.
+2. Wait for the child's result. Double returns twice its integer input.
+3. If the parent's input is less than 3, continue as new with the child's result as the new input. Otherwise return the result.
+4. On replay, use the saved child result instead of starting the child again.
+
 ### Collect
 
 1. Sleep for 90 seconds.
@@ -133,6 +140,12 @@ The two `cancel-timer*` cases and `activity-retried-then-failed` come from a loc
 `changed-cancel-round` uses the final poll from a separate run of older code that canceled *before* waiting for `stop`. The current `CancelTimer` must fail replay. No journal field was edited to manufacture the mismatch. The mirror case `changed-cancel-earlier` records cancellation after stop and replays it with EarlyCancelTimer, which cancels before stop.
 
 `versions-around-wait` records a task from an old worker that waited for `go` without version calls, then a resumed task handled by VersionAroundWait. The upgraded worker must return [-1, 2] and send only the `after` marker.
+
+## Recorded child results and continue-as-new
+
+The `child-continue-as-new` and `child-complete` cases are consecutive runs of ChildLoop from a real local Sutra server with PostgreSQL. Start with input 2, and reply to the child task with 4. The parent must continue as new with 4. The new run starts the child again, receives 8, and completes with 8. Each parent task is replayed on a fresh worker. The two files are separate because task numbering restarts in the new run.
+
+`changed-child-type` is the last poll from a separate real run using an old worker that started `OldDouble` rather than `Double`. The current ChildLoop rejects this history with `NonDeterminism`. No journal field was changed to create the mismatch.
 
 ## Add a case
 
