@@ -70,7 +70,7 @@ class Reader:
         self.folder = root/'out'
         self.project = root.name.lower()
         self.duration = int((root/'duration').read_text()) if (root/'duration').exists() else 1800
-        if self.duration not in (1800, 172800):
+        if self.duration not in (1800, 7200, 172800):
             raise ValueError('Unexpected duration')
         self.revision = (root/'revision').read_text().strip()[:12]
         self.reset()

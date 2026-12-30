@@ -1,6 +1,8 @@
 # Workflow benchmarks and recovery tests
 
-**10,605,650 completed workflows** across 1,161 phases on Mac and Windows, 14–15 December 2026. These were independent local trials with different builds, workloads and database resets. Use the paced tests to choose a starting load for your own evaluation.
+**17,634,892 workflows completed so far**, in our load, recovery and endurance runs, failed ones included. That includes a [48-hour run](testing/results/2026-12-29-vm-endurance.md) that finished all 1,728,000 of its workflows, on the [seventh attempt](../benchmarks/results/endurance/report.md).
+
+The rest of this page covers the Mac and Windows trials of 14 and 15 December 2026, which completed 10,605,650 workflows in 1,161 phases. These were independent local trials with different builds, workloads and database resets. Use the paced tests to choose a starting load for your own evaluation.
 
 ## What happened during failures?
 
@@ -31,7 +33,7 @@ The following chart compares unpaced Windows batches. Larger batches increased q
 
 - Mac completed 5,253,000 workflows, including 564,000 in nine phases that missed steady-load checks.
 - Windows completed 5,352,650 workflows. Three unsuccessful parking probes are excluded. Parking 100,000 timers did not establish an active throughput of 100/s.
-- The planned 48-hour test ended early. The total of 117,251,164 recorded history events covers 992 phases. The other 169 had no explicit event count.
+- The planned 48-hour Windows test ended early. The total of 117,251,164 recorded history events covers 992 phases. The other 169 had no explicit event count.
 
 ## Reproduce and compare
 

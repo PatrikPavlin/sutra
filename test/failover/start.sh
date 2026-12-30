@@ -14,8 +14,9 @@ export COMPOSE_PROJECT_NAME=$(basename "$d" | tr A-Z a-z)
 unset COMPOSE_FILE COMPOSE_PROFILES
 case "${1:-trial}" in
   trial) export DURATION=1800 ;;
+  release) export DURATION=7200 ;;
   endurance) export DURATION=172800 ;;
-  *) echo "Use trial or endurance" >&2; exit 2 ;;
+  *) echo "Use trial, release or endurance" >&2; exit 2 ;;
 esac
 echo "$DURATION" > "$d/duration"
 export DB_PASS=$(openssl rand -hex 18)

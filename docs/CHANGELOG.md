@@ -11,6 +11,7 @@
 - Two servers that start together during an upgrade no longer deadlock when a migration builds an index. Before this, Postgres ended one of them: a server tried again by itself, but `sutra migrate` failed.
 - Each server now reports when it last refreshed all database metrics and how many refreshes failed. A failed query leaves the previous values in place. Upgrade the servers before loading the new `SutraDatabaseMetricsStale` alert.
 - The tutorial and expense recipe now return cancellation while waiting for approval. The timer retry example uses one activity attempt per loop, and the deadline example uses replay-safe workflow time.
+- The failover test has a 2-hour `release` mode for checking a final build. Its databases now log lock waits, slow statements and vacuum work.
 - A [CSV import example](../examples/import/) shows how to resume from a heartbeat after a worker dies.
 - Servers now recheck the payload bucket’s soft-delete retention every hour, so the warning can clear without a restart.
 - The console Overview lists timed-out runs alongside failed runs in Recent failures. Each row shows its status, and the link opens the same search.

@@ -14,7 +14,7 @@ import (
 
 func main() {
 	n, e := strconv.Atoi(os.Getenv("SECONDS_TO_RUN"))
-	if e != nil || (n != 1800 && n != 172800) || os.Getenv("SUTRA_API_KEY") == "" {
+	if e != nil || (n != 1800 && n != 7200 && n != 172800) || os.Getenv("SUTRA_API_KEY") == "" {
 		panic("invalid trial configuration")
 	}
 	c, e := sutra.NewClient(sutra.ClientOptions{URL: "http://lb:7233", APIKey: os.Getenv("SUTRA_API_KEY"), RetryFor: 60 * time.Second})

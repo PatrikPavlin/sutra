@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 164" role="img" aria-labelledby="title desc">
+  <title id="title">Sutra test results so far</title>
+  <desc id="desc">17,634,892 workflows completed across our test runs. A 48-hour run completed all 1,728,000 workflows. No accepted workflow was missing in seven endurance runs.</desc>
+  <rect width="960" height="164" rx="18" fill="#1B1846"/>
+  <path d="M32 40H928" stroke="#F5B23C" stroke-width="2" opacity=".55"/>
+  <g stroke="#F5B23C" stroke-width="3" fill="#1B1846">
+    <circle cx="160" cy="40" r="9"/>
+    <circle cx="480" cy="40" r="9"/>
+    <circle cx="800" cy="40" r="9"/>
+  </g>
+  <g fill="#F5B23C">
+    <circle cx="160" cy="40" r="4"/>
+    <circle cx="480" cy="40" r="4"/>
+    <circle cx="800" cy="40" r="4"/>
+  </g>
+  <g font-family="system-ui, sans-serif" text-anchor="middle">
+    <g fill="white" font-size="43" font-weight="700">
+      <text x="160" y="98">17,634,892</text>
+      <text x="480" y="98">1,728,000</text>
+      <text x="800" y="98" fill="#FFCB68">0</text>
+    </g>
+    <g fill="#E3E0FC" font-size="21">
+      <text x="160" y="133">workflows completed</text>
+      <text x="480" y="133">of 1,728,000 done in 48 hours</text>
+      <text x="800" y="133">accepted workflows lost*</text>
+    </g>
+  </g>
+</svg>

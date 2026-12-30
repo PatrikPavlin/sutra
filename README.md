@@ -6,9 +6,11 @@
 
 **Durable workflows for Go, backed by PostgreSQL.**
 
-[![10,605,650 workflows completed across trials. All 36 Mac worker recovery drills passed and all 8,000 Windows restart workflows finished.](docs/benchmark-combined.svg)](#performance-and-recovery)
+[![17,634,892 workflows completed across our test runs. A 48-hour run completed all 1,728,000 workflows. No accepted workflow was missing in seven endurance runs.](docs/benchmark-total.svg)](#performance-and-recovery)
 
-**117M+ history events** &middot; Independent Mac and Windows trials, 14–15 December 2026 &middot; [Benchmark report](benchmarks/results/2026-12-14-15/report.md)
+**45M+ activities** &middot; **70M+ actions** &middot; **204M+ history events** &middot; [Failed runs count too](benchmarks/results/endurance/report.md)
+
+<sub>* Across all seven 48-hour attempts, 7,855,793 workflows were accepted. None was missing from the database afterwards.</sub>
 
 An open-source, self-hosted workflow engine with retries, timers, signals, schedules and a web console.
 
@@ -211,9 +213,29 @@ Sutra targets Go teams operating a single cluster. It has no built-in cross-regi
 
 ## Performance and recovery
 
-**Endurance.** A small VM completed [1,728,000 workflows in 48 hours](https://github.com/debrajrout/sutra/blob/main/docs/testing/results/2026-12-29-vm-endurance.md) with none lost, including a database failover. Three short slowdowns on the first day are not explained yet. It ran a development build from after beta.5. An [earlier run](https://github.com/debrajrout/sutra/blob/main/docs/testing/results/2026-12-22-vm-endurance-progress.md) without the storage measurement fix fell behind after 43.5 hours.
+### 48 hours. 1,728,000 workflows. None lost.
 
-Sutra completed **10,605,650 workflows across 1,161 phases** in independent Mac and Windows trials. The tests recorded at least **117,251,164 history events**. These totals span fresh databases and different configurations.
+A VM with 2 CPUs and 8 GB of memory ran three servers, two workers and two PostgreSQL databases, with 10 new workflows every second for two days. Along the way we killed a worker or a server eight times, and the primary database once. It ran a development build from after beta.5.
+
+- **Every workflow finished**, all 1,728,000 of them, with 5,184,000 activities.
+- **The standby database took over in 1.6 seconds.** New work was finishing again within 10.
+- **Half of all start requests took 7 ms or less**, and 99% took 79 ms or less.
+
+**It took seven attempts to get there.** Two failed because Sutra fell behind, and we fixed what we found. Two laptop runs ended early. A system update spoiled another two. Even so, the seven attempts accepted 7,855,793 workflows and **not one went missing**, not even in the runs that failed.
+
+It wasn't flawless. Three slow patches on the first day held some workflows up for as long as 30 seconds, and we have not proven why. [Full report](https://github.com/debrajrout/sutra/blob/main/docs/testing/results/2026-12-29-vm-endurance.md) &middot; [All seven attempts](benchmarks/results/endurance/report.md)
+
+**The build planned for beta.6 passed a shorter run too.** On 30 December it finished all 72,000 workflows in 2 hours, through six worker and server kills and a database failover. [Result](benchmarks/results/endurance/report.md#2-hour-check-before-beta6)
+
+### Total so far
+
+| Workflows completed | Activities completed | Actions | History events |
+|---:|---:|---:|---:|
+| **17,634,892** | **45,866,192+** | **70,773,921+** | **204,866,491+** |
+
+As of 30 December 2026, over our load, recovery and endurance runs, failed ones included. An action is a workflow start, an activity attempt, a signal or a timer. The runs used different machines and builds, so this is a total and not a speed. [How we count](benchmarks/results/endurance/report.md#total-so-far)
+
+### Crash recovery on Mac and Windows
 
 | Recovery test | What happened |
 |---|---|
@@ -222,7 +244,7 @@ Sutra completed **10,605,650 workflows across 1,161 phases** in independent Mac 
 
 The Windows restart trials recorded 63 activity retries. Use idempotency keys to prevent repeated external actions. [Try worker recovery yourself](docs/guides/service-integration.md).
 
-The Mac completed 5,253,000 workflows, including 564,000 in nine phases that missed their steady-load checks. Windows completed 5,352,650 workflows. Event counts were available for 992 of the 1,161 phases.
+These trials ran on 14 and 15 December and completed 10,605,650 workflows. The Mac completed 5,253,000, including 564,000 in nine phases that missed their steady-load checks. Windows completed 5,352,650 workflows. Event counts were available for 992 of the 1,161 phases.
 
 [Combined report and verification steps](benchmarks/results/2026-12-14-15/report.md) &middot; [Mac phase data](benchmarks/results/2026-12-14-15/mac.csv) &middot; [Windows phase data](benchmarks/results/v0.1.0-beta.2/phases.csv)
 
