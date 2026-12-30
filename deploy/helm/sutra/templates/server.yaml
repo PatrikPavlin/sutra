@@ -25,6 +25,15 @@ spec:
       {{- with .Values.nodeSelector }}
       nodeSelector: {{ . | toJson }}
       {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations: {{ . | toJson }}
+      {{- end }}
+      {{- with .Values.affinity }}
+      affinity: {{ . | toJson }}
+      {{- end }}
+      {{- with .Values.topologySpreadConstraints }}
+      topologySpreadConstraints: {{ . | toJson }}
+      {{- end }}
       {{- with .Values.imagePullSecrets }}
       imagePullSecrets: {{ . | toJson }}
       {{- end }}
