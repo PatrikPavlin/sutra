@@ -3,7 +3,7 @@ COMPOSE_E2E  := docker compose -f deploy/compose/docker-compose.yml -f deploy/co
 COMPOSE_LOAD := docker compose -f deploy/compose/docker-compose.yml -f deploy/compose/docker-compose.load.yml
 COMPOSE_TEMPORAL := docker compose -f deploy/compose/docker-compose.temporal.yml
 
-.PHONY: help build build-all dev down logs test e2e load lint fmt web compare-temporal compare-temporal-down
+.PHONY: help build build-all dev down logs test test-python e2e load lint fmt web compare-temporal compare-temporal-down
 
 help:            ## Show this help
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-10s %s\n", $$1, $$2}'
@@ -21,8 +21,13 @@ logs:            ## Follow server logs
 	$(COMPOSE) logs -f sutra-1 sutra-2
 
 test:            ## Unit tests
-	go test -race ./internal/... ./cmd/sutra
+	go test -race ./internal/... ./cmd/sutra ./examples/...
 	cd sdk && go test -race ./...
+
+test-python:     ## Tests of the Python tools (no database or Docker needed)
+	cd scripts && python3 -m unittest -v test_check_docs
+	cd test/failover && python3 -m unittest -v test_monitor
+	cd test/failover/dashboard && python3 -m unittest -v test_dashboard
 
 e2e:             ## End-to-end tests in Docker, including failure cases
 	$(COMPOSE_E2E) --profile tracing up -d --wait jaeger
