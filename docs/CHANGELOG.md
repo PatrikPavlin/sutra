@@ -4,6 +4,7 @@
 
 - Clarified archive contents, timed-out run retention, payload cleanup settings and metric labels, and the immediate requeue of expired workflow task leases. No server behavior changed.
 - Manual schedule triggers accept a request ID to avoid duplicate runs after a lost reply. The Go SDK supplies one per call; upgrade the server for retry safety.
+- Backfills of interval schedules with a `start_at` now use the same times as the normal runs, so `skip_existing` works. Periods backfilled before this upgrade run once more if you backfill them again. Let running backfills finish before upgrading.
 - Shared SDK replay tests now cover canceling earlier than the recorded history and version markers across a historical signal wait.
 - Shared SDK replay tests now cover child workflow results and continuing as new on a fresh worker.
 - The schedules guide shows how to stop a canceled backfill’s open runs with a tag-filtered bulk cancel.

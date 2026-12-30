@@ -27,12 +27,31 @@ const backfillTickFires = 100 // fire times handled per backfill per scheduler t
 // backfillTimes lists the schedule's fire times in [from, to], up to limit+1 of them.
 // The schedule's own start_at/end_at do not apply: the range is the bound.
 func backfillTimes(spec api.ScheduleSpec, created, from, to time.Time, limit int) ([]time.Time, error) {
+	anchor := spec.StartAt
 	spec.StartAt, spec.EndAt = nil, nil
 	c, err := compileSpec(spec, created)
 	if err != nil {
 		return nil, err
 	}
 	var out []time.Time
+	if c.cron == nil {
+		// Intervals keep their own grid: start_at (or created) plus k*interval, for any k,
+		// so a backfill lands on the same times as the normal fires, before the anchor too.
+		if anchor != nil {
+			c.anchor = anchor.Truncate(time.Second)
+		}
+		d, iv := from.Sub(c.anchor), c.interval
+		var k time.Duration // smallest k with anchor+k*iv >= from
+		if d >= 0 {
+			k = (d + iv - 1) / iv
+		} else {
+			k = -((-d) / iv)
+		}
+		for t := c.anchor.Add(k * iv); !t.After(to) && len(out) <= limit; t = t.Add(iv) {
+			out = append(out, t)
+		}
+		return out, nil
+	}
 	t := from.Add(-time.Nanosecond)
 	for len(out) <= limit {
 		n, ok := c.next(t)

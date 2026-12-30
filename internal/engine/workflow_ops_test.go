@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"fmt"
 	"testing"
 	"time"
 
@@ -37,6 +38,46 @@ func TestBackfillTimes(t *testing.T) {
 	every := api.ScheduleSpec{Interval: api.Duration(time.Minute)}
 	if got, _ := backfillTimes(every, created, from, from.Add(24*time.Hour), 5); len(got) != 6 {
 		t.Fatalf("limit: %d", len(got))
+	}
+}
+
+// Interval backfills use the schedule's own fire grid (start_at, or created when
+// there is no start_at), before or after the anchor, so they match normal fires.
+func TestBackfillIntervalFires(t *testing.T) {
+	day := func(h, m, s int) time.Time { return time.Date(2026, 11, 4, h, m, s, 0, time.UTC) }
+	start := day(0, 0, 0)
+	cases := []struct {
+		name     string
+		spec     api.ScheduleSpec
+		created  time.Time
+		from, to time.Time
+		want     []string
+	}{
+		{"start_at anchor, created off-grid", api.ScheduleSpec{Interval: api.Duration(15 * time.Minute), StartAt: &start},
+			day(0, 7, 30), day(0, 0, 0), day(1, 0, 0),
+			[]string{"2026-11-04T00:00:00Z", "2026-11-04T00:15:00Z", "2026-11-04T00:30:00Z", "2026-11-04T00:45:00Z", "2026-11-04T01:00:00Z"}},
+		{"range ends before the anchor", api.ScheduleSpec{Interval: api.Duration(15 * time.Minute), StartAt: &start},
+			day(0, 7, 30), day(0, 0, 0).AddDate(0, 0, -1).Add(22 * time.Hour), day(0, 0, 0).AddDate(0, 0, -1).Add(23 * time.Hour),
+			[]string{"2026-11-03T22:00:00Z", "2026-11-03T22:15:00Z", "2026-11-03T22:30:00Z", "2026-11-03T22:45:00Z", "2026-11-03T23:00:00Z"}},
+		{"range crosses the anchor", api.ScheduleSpec{Interval: api.Duration(15 * time.Minute), StartAt: &start},
+			day(0, 7, 30), day(0, 0, 0).AddDate(0, 0, -1).Add(23*time.Hour + 50*time.Minute), day(0, 20, 0),
+			[]string{"2026-11-04T00:00:00Z", "2026-11-04T00:15:00Z"}},
+		{"no start_at uses created", api.ScheduleSpec{Interval: api.Duration(15 * time.Minute)},
+			day(0, 7, 30), day(0, 0, 0), day(0, 45, 0),
+			[]string{"2026-11-04T00:07:30Z", "2026-11-04T00:22:30Z", "2026-11-04T00:37:30Z"}},
+	}
+	for _, tc := range cases {
+		got, err := backfillTimes(tc.spec, tc.created, tc.from, tc.to, 100)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var gs []string
+		for _, g := range got {
+			gs = append(gs, g.Format(time.RFC3339))
+		}
+		if fmt.Sprint(gs) != fmt.Sprint(tc.want) {
+			t.Fatalf("interval backfill %s: got %v, want %v", tc.name, gs, tc.want)
+		}
 	}
 }
 
