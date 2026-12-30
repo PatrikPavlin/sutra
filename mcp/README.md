@@ -4,7 +4,7 @@ Ask your editor for a Go workflow example or find out why a run is waiting. This
 
 ## Start offline
 
-From a beta.5 source checkout with Go 1.26 or newer, run
+From a beta.6 source checkout with Go 1.26 or newer, run
 
 ```sh
 go -C mcp install ./cmd/sutra-mcp
@@ -118,7 +118,7 @@ For an offline assistant evaluation use [the ten guide questions](test/evaluatio
 [Sutra is listed in the MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.debrajrout%2Fsutra/versions/latest). Use the published Linux amd64 image with this client configuration.
 
 ```json
-{"mcpServers":{"sutra":{"command":"docker","args":["run","--rm","-i","ghcr.io/debrajrout/sutra-mcp:0.1.0-beta.5"]}}}
+{"mcpServers":{"sutra":{"command":"docker","args":["run","--rm","-i","ghcr.io/debrajrout/sutra-mcp:0.1.0-beta.6"]}}}
 ```
 
 The [package manifest](server.json) declares optional credentials for live reads. The [registry](https://modelcontextprotocol.io/registry/package-types) checks the Docker image label against the manifest name. Keep the package tag, server version and manifest version together.
