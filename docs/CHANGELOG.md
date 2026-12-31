@@ -2,6 +2,8 @@
 
 ## v0.1.0-beta.7 (unreleased)
 
+- Contributors can regenerate the recovery illustration with local regular and bold fonts on Linux or macOS and preview it in a separate output directory.
+
 - The Helm chart now runs the server with a read-only root filesystem. The server keeps nothing on local disk.
 
 ## v0.1.0-beta.6 (2026-12-30)
