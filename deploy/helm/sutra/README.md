@@ -19,6 +19,18 @@ helm template beta deploy/helm/sutra --namespace workflows \
   --set existingSecret=sutra-server
 ```
 
+Helm validates the replica count (including zero), nonempty image repository,
+image pull policy, and existing Secret name before rendering. For example,
+these deliberately invalid overrides fail with the offending values field:
+
+```sh
+helm template beta deploy/helm/sutra --set-string replicas=many
+helm template beta deploy/helm/sutra --set image.pullPolicy=Sometimes
+```
+
+An empty image tag still defaults to the chart appVersion. This schema does not
+check whether a named Secret exists or whether the image can be pulled.
+
 Replace the example registry with one your nodes can pull from. For the packaged Linux amd64 image, schedule on compatible nodes. The default image is the published Linux amd64 build.
 
 | Value | Default | Purpose |

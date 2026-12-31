@@ -2,6 +2,8 @@
 
 ## v0.1.0-beta.7 (unreleased)
 
+- Helm validates the replica count, image repository and pull policy, and existing Secret name before sending manifests to Kubernetes.
+
 - The Helm chart now runs the server with a read-only root filesystem. The server keeps nothing on local disk.
 
 ## v0.1.0-beta.6 (2026-12-30)
