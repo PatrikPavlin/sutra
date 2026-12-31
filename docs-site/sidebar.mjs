@@ -71,6 +71,7 @@ export default [
   { label: 'Reference', collapsed: true, items: items([
     ['Go SDK', 'reference/go-sdk'],
     ['HTTP API', 'reference/http-api'],
+    ['Errors and retries', 'reference/errors'],
     ['Worker protocol', 'reference/worker-protocol'],
     ['Settings', 'reference/settings'],
     ['Metrics and alerts', 'reference/metrics'],

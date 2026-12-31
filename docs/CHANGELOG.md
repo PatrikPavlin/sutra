@@ -3,6 +3,7 @@
 ## v0.1.0-beta.7 (unreleased)
 
 - The Helm chart now runs the server with a read-only root filesystem. The server keeps nothing on local disk.
+- Added a searchable [error reference](reference/errors.md) with built-in workflow, step and API errors, retry behavior and troubleshooting actions.
 
 ## v0.1.0-beta.6 (2026-12-30)
 
