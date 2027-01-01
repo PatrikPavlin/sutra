@@ -247,6 +247,10 @@
 "Why Python is the next Sutra SDK",
 "The design decision to build a Python SDK first, then TypeScript, with one written protocol and shared tests."
 ],
+"decisions/0013-python-sdk-design.md": [
+"How Python code using Sutra looks",
+"The proposed design for Python workflows, activities, clients, timeouts, retries and errors in the Sutra Python SDK."
+],
 "guides/how-sutra-works.md": [
 "How Sutra works: durable workflows explained",
 "See how a durable workflow survives a crash. Kill a worker in an interactive demo, then learn about replay, leases and what Sutra promises."
