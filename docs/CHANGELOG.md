@@ -3,6 +3,7 @@
 ## v0.1.0-beta.7 (unreleased)
 
 - The Helm chart now runs the server with a read-only root filesystem. The server keeps nothing on local disk.
+- The Helm chart accepts ordinary server settings in `config` and a `terminationGracePeriodSeconds` value. Passwords and the bootstrap key stay in the Secret. The default render does not change.
 
 ## v0.1.0-beta.6 (2026-12-30)
 
@@ -21,7 +22,6 @@
 - Servers now recheck the payload bucket’s soft-delete retention every hour, so the warning can clear without a restart.
 - The console Overview lists timed-out runs alongside failed runs in Recent failures. Each row shows its status, and the link opens the same search.
 - Console pages keep previously loaded data visible when a background refresh fails and offer a retry, preserving open workflow details and dialogs.
-- The Helm chart accepts ordinary server settings in `config` and a `terminationGracePeriodSeconds` value. Passwords and the bootstrap key stay in the Secret. The default render does not change.
 - The restore drill now exits 2 for missing settings, incomplete arguments and connection failures. It also detects active payload cleanup on large metrics pages.
 - The Go SDK worker now logs an error line when an activity panics, with the activity name, workflow ID, run ID, attempt and the stack. Before this, the log said nothing and only the short `Panic` message reached the server. The failure sent to the server stays short and has no stack.
 - Console copy buttons now report blocked clipboard access. If copying a new API key fails, the console selects the key and explains how to copy it manually.
