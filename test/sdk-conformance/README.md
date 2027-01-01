@@ -4,7 +4,7 @@ Every Sutra SDK must pass these tests, whatever language it's written in. They c
 
 You don't need a server or Docker. Each test gives your worker a task, as JSON, and says what it must send back. The rules behind them are on the [worker protocol](../../docs/reference/worker-protocol.md) page.
 
-These cases cover activities, timers, signals, saved values, terminal activity failures after a retry, timer cancellation, versions, child results, continue-as-new and code that changed. Further cancellation cases are tracked in [#256](https://github.com/debrajrout/sutra/issues/256).
+These cases cover activities, timers, signals, saved values, terminal activity failures after a retry, timer cancellation, workflow cancellation with cleanup, versions, child results, continue-as-new and code that changed. Further cancellation cases are tracked in [#256](https://github.com/debrajrout/sutra/issues/256).
 
 ## Run them in your SDK
 
@@ -107,6 +107,13 @@ Every activity uses the workflow's own queue and no other options. An activity w
 
 Same as CancelTimer, except cancel the scope *before* waiting for `stop`. It must reject a recorded history that canceled in the later stop round.
 
+### CancelWithCleanup
+
+1. Sleep for 1 hour in the workflow context.
+2. If sleep finishes normally, return `"slept"`.
+3. If sleep returns an error, run activity `Cleanup` in a disconnected (non-canceled) context and wait for its result. If cleanup fails, return its error.
+4. After successful cleanup, return the original cancellation error. Do not cancel the timer or schedule the cleanup again on replay. Close the workflow as canceled, not failed or completed.
+
 ### VersionAroundWait
 
 1. Get the version named `before` for range -1 to 1.
@@ -140,6 +147,8 @@ The two `cancel-timer*` cases and `activity-retried-then-failed` come from a loc
 `changed-cancel-round` uses the final poll from a separate run of older code that canceled *before* waiting for `stop`. The current `CancelTimer` must fail replay. No journal field was edited to manufacture the mismatch. The mirror case `changed-cancel-earlier` records cancellation after stop and replays it with EarlyCancelTimer, which cancels before stop.
 
 `versions-around-wait` records a task from an old worker that waited for `go` without version calls, then a resumed task handled by VersionAroundWait. The upgraded worker must return [-1, 2] and send only the `after` marker.
+
+`workflow-cancel-cleanup` comes from a real local Sutra server with PostgreSQL. Let the workflow start its timer, send a whole-workflow cancel request, then poll the workflow task. Complete the Cleanup activity successfully and poll once more. The server accepted all three cold-replayed completions and recorded a canceled run with one canceled timer and one completed cleanup activity.
 
 ## Recorded child results and continue-as-new
 

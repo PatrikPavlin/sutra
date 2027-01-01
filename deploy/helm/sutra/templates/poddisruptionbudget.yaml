@@ -1,0 +1,16 @@
+{{- if (.Values.podDisruptionBudget).enabled }}
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: {{ .Release.Name }}-sutra
+  labels:
+    app.kubernetes.io/name: sutra
+    app.kubernetes.io/instance: {{ .Release.Name | quote }}
+spec:
+  # Not minAvailable: 1, which would block every drain while there is a single replica.
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: sutra
+      app.kubernetes.io/instance: {{ .Release.Name | quote }}
+{{- end }}

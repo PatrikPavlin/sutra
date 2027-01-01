@@ -71,6 +71,7 @@ export default [
   { label: 'Reference', collapsed: true, items: items([
     ['Go SDK', 'reference/go-sdk'],
     ['HTTP API', 'reference/http-api'],
+    ['Errors and retries', 'reference/errors'],
     ['Worker protocol', 'reference/worker-protocol'],
     ['Settings', 'reference/settings'],
     ['Metrics and alerts', 'reference/metrics'],
@@ -97,6 +98,7 @@ export default [
       ['Tracing off by default', 'decisions/0010-opentelemetry-tracing-off-by-default'],
       ['Replay input checks', 'decisions/0011-replay-checker-compares-inputs'],
       ['Language SDKs', 'decisions/0012-language-sdks'],
+      ['Python SDK design', 'decisions/0013-python-sdk-design'],
     ]) },
   ] },
 ];

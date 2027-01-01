@@ -10,6 +10,12 @@ existingSecret: sutra-server
 config: {}
 # Keep this above SUTRA_SHUTDOWN_GRACE.
 terminationGracePeriodSeconds: 60
+# The Kubernetes service account of the pods. An empty name is the namespace's
+# default account, or the release's own name when create is true.
+serviceAccount:
+  create: false
+  name: ""
+  annotations: {}
 resources: {}
 # Needs the Prometheus Operator in the cluster.
 serviceMonitor:
@@ -20,3 +26,10 @@ podAnnotations: {}
 nodeSelector:
   kubernetes.io/os: linux
   kubernetes.io/arch: amd64
+# Passed to the pods as they are. The README has an example for two replicas.
+tolerations: []
+affinity: {}
+topologySpreadConstraints: []
+# Lets a node drain stop one server at a time.
+podDisruptionBudget:
+  enabled: false

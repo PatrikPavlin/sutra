@@ -1,21 +1,37 @@
-"""Render an original illustrated recovery timeline. Requires Pillow and Segoe UI."""
+"""Render an original illustrated recovery timeline. Requires Pillow and local regular/bold fonts."""
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 from functools import lru_cache
 import os
+import argparse
 
 docs = Path(__file__).resolve().parents[1] / "docs"
 gold, white, soft, green = "#ffc55a", "#fbfbff", "#bbb9e4", "#79efc7"
 @lru_cache
-def font(size, bold):
-    name = "segoeuib.ttf" if bold else "segoeui.ttf"
-    return ImageFont.truetype(str(Path(os.environ["WINDIR"]) / "Fonts" / name), size)
+def font(path, size):
+    return ImageFont.truetype(str(path), size)
 
-def frame(step, progress=1, cover=False):
+
+def font_path(parser, value, default_name, flag):
+    windir = os.environ.get("WINDIR")
+    path = value if value is not None else (
+        Path(windir) / "Fonts" / default_name if windir else None
+    )
+    if path is None or not path.is_file():
+        parser.error(f"no usable font for {flag}; supply {flag} PATH to a local font file")
+    path = path.resolve()
+    try:
+        font(path, 22)
+    except (OSError, ValueError):
+        parser.error(f"cannot load font {path}; supply {flag} PATH to a usable font file")
+    return path
+
+
+def frame(step, regular_font, bold_font, progress=1, cover=False):
     im = Image.new("RGB", (1280, 640), "#151335")
     d = ImageDraw.Draw(im)
     def label(x,y,s,size,color=white,bold=True,anchor="lm"):
-        d.text((x,y),s,font=font(size,bold),fill=color,anchor=anchor)
+        d.text((x,y),s,font=font(bold_font if bold else regular_font,size),fill=color,anchor=anchor)
     for x in range(780,1280,28):
         for y in range(0,360,28):
             d.ellipse((x,y,x+2,y+2),fill="#38355d")
@@ -47,10 +63,18 @@ def frame(step, progress=1, cover=False):
     return im
 
 if __name__ == "__main__":
-    frame(4,cover=True).save(docs/"workflow-preview.png",optimize=True)
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--regular-font", type=Path, help="regular font file (default: Segoe UI under WINDIR)")
+    parser.add_argument("--bold-font", type=Path, help="bold font file (default: Segoe UI Bold under WINDIR)")
+    parser.add_argument("--output-dir", type=Path, default=docs, help="output directory (default: repository docs/)")
+    args = parser.parse_args()
+    regular = font_path(parser, args.regular_font, "segoeui.ttf", "--regular-font")
+    bold = font_path(parser, args.bold_font, "segoeuib.ttf", "--bold-font")
+    args.output_dir.mkdir(parents=True, exist_ok=True)
+    frame(4,regular,bold,cover=True).save(args.output_dir/"workflow-preview.png",optimize=True)
     frames,delays=[],[]
     for i in range(5):
         for k in ([5] if not i else range(1,6)):
-            frames.append(frame(i,k/5).resize((960,480),Image.Resampling.LANCZOS))
+            frames.append(frame(i,regular,bold,k/5).resize((960,480),Image.Resampling.LANCZOS))
             delays.append((2300 if i==4 else 1650) if k==5 else 85)
-    frames[0].save(docs/"worker-recovery.gif",save_all=True,append_images=frames[1:],duration=delays,loop=0,optimize=True)
+    frames[0].save(args.output_dir/"worker-recovery.gif",save_all=True,append_images=frames[1:],duration=delays,loop=0,optimize=True)

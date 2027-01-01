@@ -1,0 +1,164 @@
+{
+  "about": "A whole-workflow cancellation replays its timer cancellation and runs cleanup once before closing as CANCELED.",
+  "workflow": "CancelWithCleanup",
+  "tasks": [
+    {
+      "about": "Start a timer and wait.",
+      "receive": {
+        "task_id": 101,
+        "lease_token": "lease-1",
+        "attempt": 1,
+        "task_number": 1,
+        "run": {
+          "run_id": "00000000-0000-4000-8000-000000000001",
+          "workflow_id": "wf-1",
+          "workflow_type": "CancelWithCleanup",
+          "queue": "q",
+          "status": "RUNNING",
+          "task_count": 0,
+          "created_at": "2026-01-01T00:00:00Z"
+        },
+        "steps": [],
+        "signals": []
+      },
+      "complete": {
+        "commands": [
+          {
+            "duration": "1h0m0s",
+            "kind": "start_timer",
+            "name": "timer",
+            "seq": 1
+          }
+        ]
+      }
+    },
+    {
+      "about": "Cancel arrives. Cancel the timer and start cleanup in a disconnected context.",
+      "receive": {
+        "task_id": 102,
+        "lease_token": "lease-2",
+        "attempt": 1,
+        "task_number": 2,
+        "run": {
+          "run_id": "00000000-0000-4000-8000-000000000001",
+          "workflow_id": "wf-1",
+          "workflow_type": "CancelWithCleanup",
+          "queue": "q",
+          "status": "RUNNING",
+          "task_count": 1,
+          "created_at": "2026-01-01T00:00:00Z"
+        },
+        "steps": [
+          {
+            "seq": 1,
+            "kind": "timer",
+            "name": "timer",
+            "status": "SCHEDULED",
+            "attempt": 0,
+            "fire_at": "2026-01-01T01:00:00.015989Z",
+            "scheduled_task": 1,
+            "scheduled_at": "2026-01-01T00:00:00.015989Z"
+          }
+        ],
+        "signals": [
+          {
+            "id": 1,
+            "name": "sutra.cancel",
+            "payload": "stop"
+          }
+        ]
+      },
+      "complete": {
+        "commands": [
+          {
+            "kind": "cancel_timer",
+            "seq": 1
+          },
+          {
+            "activity": {
+              "queue": "q"
+            },
+            "input": null,
+            "kind": "schedule_activity",
+            "name": "Cleanup",
+            "seq": 2
+          }
+        ],
+        "seen_signals": [
+          1
+        ]
+      }
+    },
+    {
+      "about": "Replay the canceled timer and completed cleanup; close as canceled.",
+      "receive": {
+        "task_id": 103,
+        "lease_token": "lease-3",
+        "attempt": 1,
+        "task_number": 3,
+        "run": {
+          "run_id": "00000000-0000-4000-8000-000000000001",
+          "workflow_id": "wf-1",
+          "workflow_type": "CancelWithCleanup",
+          "queue": "q",
+          "status": "RUNNING",
+          "task_count": 2,
+          "created_at": "2026-01-01T00:00:00Z"
+        },
+        "steps": [
+          {
+            "seq": 1,
+            "kind": "timer",
+            "name": "timer",
+            "status": "CANCELED",
+            "error": {
+              "type": "Canceled",
+              "message": "canceled by the workflow"
+            },
+            "attempt": 0,
+            "fire_at": "2026-01-01T01:00:00.015989Z",
+            "cancel_task": 2,
+            "scheduled_task": 1,
+            "scheduled_at": "2026-01-01T00:00:00.015989Z",
+            "closed_at": "2026-01-01T00:00:00.035945Z"
+          },
+          {
+            "seq": 2,
+            "kind": "activity",
+            "name": "Cleanup",
+            "status": "COMPLETED",
+            "output": "ok",
+            "attempt": 1,
+            "scheduled_task": 2,
+            "scheduled_at": "2026-01-01T00:00:00.035945Z",
+            "started_at": "2026-01-01T00:00:00.044979Z",
+            "closed_at": "2026-01-01T00:00:00.049599Z"
+          }
+        ],
+        "signals": [
+          {
+            "id": 1,
+            "name": "sutra.cancel",
+            "payload": "stop",
+            "seen_task": 2
+          }
+        ]
+      },
+      "complete": {
+        "commands": [
+          {
+            "error": {
+              "message": "canceled",
+              "type": "Canceled"
+            },
+            "kind": "cancel_workflow"
+          }
+        ],
+        "seen_steps": [
+          1,
+          2
+        ]
+      }
+    }
+  ]
+}

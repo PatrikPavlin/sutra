@@ -62,6 +62,14 @@ func (e *Engine) FireDeadlines(ctx context.Context, batch int) (int, error) {
 		}
 		for _, id := range ids {
 			r := locked[id]
+			if r != nil && done > 0 {
+				// The runs closed above can have changed this one: a parent terminates or cancels its
+				// children, and a freed concurrency slot starts a queued run. Read it again, or it is
+				// closed a second time. This never waits: the row is already locked here.
+				if r, err = tx.LockRun(ctx, id); err != nil {
+					return err
+				}
+			}
 			if r == nil || !r.Open() || r.Deadline == nil || r.Deadline.After(now) {
 				continue // someone else has it, or it closed meanwhile
 			}

@@ -90,6 +90,16 @@ var conformanceWorkflows = map[string]workflowDef{
 		GetSignalChannel(ctx, "end").Receive(ctx, nil)
 		return "done", nil
 	}),
+	"CancelWithCleanup": def(func(ctx Context, _ any) (string, error) {
+		if err := Sleep(ctx, time.Hour); err != nil {
+			cleanupCtx := NewDisconnectedContext(ctx)
+			if _, cleanupErr := ExecuteActivity[string](cleanupCtx, "Cleanup", nil, ActivityOptions{}).Get(cleanupCtx); cleanupErr != nil {
+				return "", cleanupErr
+			}
+			return "", err
+		}
+		return "slept", nil
+	}),
 	"VersionAroundWait": def(func(ctx Context, _ any) ([2]int, error) {
 		before := GetVersion(ctx, "before", DefaultVersion, 1)
 		GetSignalChannel(ctx, "go").Receive(ctx, nil)

@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"math/rand/v2"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -11,7 +12,6 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/debrajrout/sutra/sdk/api"
 )
@@ -85,9 +85,39 @@ func fullWalk(t *testing.T, db *DB, ns string) [5]int64 {
 	return v
 }
 
+// measureFresh runs passes until one has really measured ns, or fails after timeout.
+// MeasureStorage skips without an error while another session holds the storage lock. A pass
+// that was cut short can hold it until Postgres ends its session, and the totals in the table
+// are then from an earlier pass.
+func measureFresh(ctx context.Context, db *DB, ns string, timeout time.Duration) error {
+	measuredAt := func() (at time.Time, err error) {
+		err = db.Pool.QueryRow(ctx, `SELECT coalesce(max(measured_at), 'epoch') FROM namespace_storage WHERE ns = $1`, ns).Scan(&at)
+		return at, err
+	}
+	before, err := measuredAt()
+	if err != nil {
+		return err
+	}
+	for deadline := time.Now().Add(timeout); ; time.Sleep(10 * time.Millisecond) {
+		if err := db.MeasureStorage(ctx, 0); err != nil {
+			return err
+		}
+		at, err := measuredAt()
+		if err != nil {
+			return err
+		}
+		if at.After(before) {
+			return nil
+		}
+		if time.Now().After(deadline) {
+			return fmt.Errorf("no storage pass measured %s in %s: another session still holds advisory lock %d", ns, timeout, storageLock)
+		}
+	}
+}
+
 func measureAndCompare(t *testing.T, db *DB, ns, step string) {
 	t.Helper()
-	if err := db.MeasureStorage(t.Context(), 0); err != nil {
+	if err := measureFresh(t.Context(), db, ns, 30*time.Second); err != nil {
 		t.Fatalf("%s: %v", step, err)
 	}
 	if got, want := stored(t, db, ns), fullWalk(t, db, ns); got != want {
@@ -237,16 +267,49 @@ func TestStorageUnderChurnDB(t *testing.T) {
 		cancel()
 	}
 	wg.Wait()
-	// Postgres can hold the lock of a pass that was cut short for a moment longer. The last
-	// measurement would then be skipped without an error, and old totals compared.
-	if err := db.Pool.AcquireFunc(t.Context(), func(c *pgxpool.Conn) error {
-		_, err := c.Exec(t.Context(), `SELECT pg_advisory_lock($1), pg_advisory_unlock($1)`, storageLock)
-		return err
-	}); err != nil {
-		t.Fatal(err)
-	}
 	measureAndCompare(t, db, ns, fmt.Sprintf("after %d changes, %d passes and %d cut short", changed.Load(), passes.Load(), cut.Load()))
 	t.Logf("changes=%d passes=%d cut=%d", changed.Load(), passes.Load(), cut.Load())
+}
+
+// The helper must not compare the totals of an earlier pass while another session holds the
+// lock: it waits for the lock, and says so when the lock is never released.
+func TestStorageHelperWaitsForAPassDB(t *testing.T) {
+	db := openTestDB(t, "store")
+	ns := storageNS(t, db)
+	measureAndCompare(t, db, ns, "before")
+	addRuns(t, db, ns, 5, true, time.Hour) // the stored totals are old now
+
+	holder, err := pgx.Connect(t.Context(), db.Pool.Config().ConnString())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer holder.Close(context.Background()) //nolint:errcheck
+	if _, err := holder.Exec(t.Context(), `SELECT pg_advisory_lock($1)`, storageLock); err != nil {
+		t.Fatal(err)
+	}
+	old := stored(t, db, ns)
+	if err := measureFresh(t.Context(), db, ns, 200*time.Millisecond); err == nil || !strings.Contains(err.Error(), "advisory lock 7233008") {
+		t.Fatalf("the lock was never released, got error %v", err)
+	}
+	if got := stored(t, db, ns); got != old {
+		t.Fatalf("a pass ran while the lock was held: %v, then %v", old, got)
+	}
+
+	const held = 300 * time.Millisecond
+	released := make(chan error, 1)
+	begin := time.Now()
+	go func() {
+		time.Sleep(held)
+		_, err := holder.Exec(context.Background(), `SELECT pg_advisory_unlock($1)`, storageLock)
+		released <- err
+	}()
+	measureAndCompare(t, db, ns, "after the lock was released")
+	if err := <-released; err != nil {
+		t.Fatal(err)
+	}
+	if took := time.Since(begin); took < held {
+		t.Fatalf("compared after %s, before the lock was released", took)
+	}
 }
 
 // Many servers asking at once and again later must share one schedule.
