@@ -334,6 +334,73 @@ func TestW2_WorkflowDeadlines(t *testing.T) {
 			}
 		}
 	})
+
+	// Both deadlines pass while no server runs, so one timer pass finds both runs overdue.
+	t.Run("parent-and-child-overdue-together", func(t *testing.T) {
+		cases := []struct {
+			name, policy    string
+			parentMS        int
+			childMS         int
+			status, closing string // of the child
+		}{
+			{"parent-first", "", 8000, 8000, api.StatusTerminated, api.EventWorkflowTerminated},
+			{"parent-first-abandon", api.ParentCloseAbandon, 8000, 8000, api.StatusTimedOut, api.EventWorkflowTimedOut},
+			{"child-first", "", 9000, 7000, api.StatusTimedOut, api.EventWorkflowTimedOut},
+		}
+		parents, children := make([]string, len(cases)), make([]string, len(cases))
+		var last time.Time
+		for i, c := range cases {
+			parents[i] = uniq(t)
+			children[i] = parents[i] + "-child"
+			if _, err := client.StartWorkflow(bg, sutra.StartOptions{ID: parents[i], Queue: q, RunTimeout: time.Duration(c.parentMS) * time.Millisecond},
+				"TimeoutParentWF", map[string]any{"child_id": children[i], "child_sleep_ms": 60000, "child_run_timeout_ms": c.childMS,
+					"parent_close_policy": c.policy}); err != nil {
+				t.Fatal(err)
+			}
+		}
+		for i, c := range cases {
+			var child *api.Run
+			for until := time.Now().Add(3 * time.Second); child == nil; time.Sleep(50 * time.Millisecond) {
+				d, err := client.Describe(bg, children[i], "")
+				if err == nil {
+					child = d
+				} else if time.Now().After(until) {
+					t.Fatalf("%s: child did not start: %v", c.name, err)
+				}
+			}
+			parent, err := client.Describe(bg, parents[i], "")
+			if err != nil {
+				t.Fatal(err)
+			}
+			if parentFirst := parent.Deadline.Before(*child.Deadline); parentFirst != strings.HasPrefix(c.name, "parent-first") {
+				t.Fatalf("%s: parent due %v, child due %v", c.name, parent.Deadline, child.Deadline)
+			}
+			for _, d := range []*time.Time{parent.Deadline, child.Deadline} {
+				if d.After(last) {
+					last = *d
+				}
+			}
+		}
+		compose2(t, "stop", "sutra-1", "sutra-2")
+		time.Sleep(time.Until(last) + time.Second)
+		compose2(t, "start", "sutra-1", "sutra-2")
+		waitReady(t, 60*time.Second)
+		for i, c := range cases {
+			r, _ := client.GetWorkflow(bg, parents[i])
+			assertTimedOut(t, result(t, r, nil, 15*time.Second), "WorkflowRunTimeout")
+			r, _ = client.GetWorkflow(bg, children[i])
+			_ = result(t, r, nil, 15*time.Second)
+			d, err := client.Describe(bg, children[i], "")
+			if err != nil {
+				t.Fatal(err)
+			}
+			evs := events(t, children[i], r.RunID)
+			closings := countType(evs, api.EventWorkflowTerminated) + countType(evs, api.EventWorkflowTimedOut)
+			if d.Status != c.status || countType(evs, c.closing) != 1 || closings != 1 {
+				t.Fatalf("%s: child is %s, want %s with one closing event: %v", c.name, d.Status, c.status, eventTypes(evs))
+			}
+		}
+	})
 }
 
 // ---- backfill ----

@@ -3,6 +3,7 @@
 ## v0.1.0-beta.7 (unreleased)
 
 - The Helm chart now runs the server with a read-only root filesystem. The server keeps nothing on local disk.
+- A child workflow is now closed only once when it and its parent pass their deadlines before the same timer pass, for example after an outage. Before this, a child that its parent had just terminated or canceled was closed again as `TIMED_OUT`: its history had two closing events and the closed-run metric counted it twice.
 
 ## v0.1.0-beta.6 (2026-12-30)
 
