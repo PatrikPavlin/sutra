@@ -34,6 +34,9 @@ Replace the example registry with one your nodes can pull from. For the packaged
 | image.pullPolicy | IfNotPresent | Kubernetes pull strategy |
 | imagePullSecrets | [] | Existing registry Secrets in the release namespace, as a list of `name` entries. |
 | existingSecret | sutra-server | Secret in the release namespace |
+| serviceAccount.create | false | Create a service account for the pods. |
+| serviceAccount.name | "" | Service account of the pods. Empty is the namespace's `default` account, or `<release>-sutra` when `create` is true. |
+| serviceAccount.annotations | {} | Annotations on the created account. |
 | resources | {} | Container requests and limits. Size from measured workloads. |
 | podAnnotations | {} | Annotations on the server pods. Changing one starts a rollout. |
 | serviceMonitor.enabled | false | Create a ServiceMonitor. Needs the Prometheus Operator in the cluster. |
@@ -66,6 +69,20 @@ Set `app.kubernetes.io/instance` to your Helm release name. With another value t
 Each server opens its own [database connections](../../../docs/guides/operating.md), so two replicas can use twice as many, and a rollout adds one more pod. Check the connection limit of your PostgreSQL first.
 
 The budget covers drains and other planned evictions. It does not protect against a node that fails.
+## Use a service account for Cloud Storage
+
+On GKE the pods reach the [payload bucket](../../../docs/concepts/payloads-and-gcs.md) through their Kubernetes service account. Give Sutra its own account, so that only its pods get access to the bucket:
+
+```yaml
+serviceAccount:
+  create: true
+  annotations:
+    iam.gke.io/gcp-service-account: sutra@example-project.iam.gserviceaccount.com
+```
+
+This creates `beta-sutra` for a release named `beta`. To use an account that exists already, leave `create` off and set `serviceAccount.name`. The chart does not change that account, so put annotations on it yourself. Grant the access to the bucket in Google Cloud.
+
+The pods do not mount a Kubernetes API token. Sutra does not call the Kubernetes API, and on GKE the metadata server supplies the Google credentials.
 
 ## Scrape metrics with the Prometheus Operator
 

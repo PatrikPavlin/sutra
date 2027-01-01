@@ -2,6 +2,7 @@
 
 ## v0.1.0-beta.7 (unreleased)
 
+- The Helm chart can run the pods with their own Kubernetes service account, for access to a Cloud Storage bucket on GKE. Set `serviceAccount.create`, or `serviceAccount.name` for an account that exists. The default does not change.
 - The Helm chart accepts `topologySpreadConstraints`, `affinity` and `tolerations`, and can create a PodDisruptionBudget with `podDisruptionBudget.enabled=true`, so that replicas run in different zones and a node drain stops one at a time. All of them are off by default.
 - The Helm chart now runs the server with a read-only root filesystem. The server keeps nothing on local disk.
 - A child workflow is now closed only once when it and its parent pass their deadlines before the same timer pass, for example after an outage. Before this, a child that its parent had just terminated or canceled was closed again as `TIMED_OUT`: its history had two closing events and the closed-run metric counted it twice.

@@ -1,3 +1,21 @@
+{{- $serviceAccount := (.Values.serviceAccount).name }}
+{{- if (.Values.serviceAccount).create }}
+{{- $serviceAccount = $serviceAccount | default (printf "%s-sutra" .Release.Name) }}
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {{ $serviceAccount | quote }}
+  labels:
+    app.kubernetes.io/name: sutra
+    app.kubernetes.io/instance: {{ .Release.Name | quote }}
+  {{- with (.Values.serviceAccount).annotations }}
+  annotations: {{ . | toJson }}
+  {{- end }}
+automountServiceAccountToken: false
+---
+{{- else if (.Values.serviceAccount).annotations }}
+{{- fail "serviceAccount.annotations needs serviceAccount.create=true" }}
+{{- end }}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -21,6 +39,9 @@ spec:
       annotations: {{ . | toJson }}
       {{- end }}
     spec:
+      {{- with $serviceAccount }}
+      serviceAccountName: {{ . | quote }}
+      {{- end }}
       automountServiceAccountToken: false
       {{- with .Values.nodeSelector }}
       nodeSelector: {{ . | toJson }}

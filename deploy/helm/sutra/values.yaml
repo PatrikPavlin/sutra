@@ -6,6 +6,12 @@ replicas: 1
 # Names of existing registry Secrets, for example [{name: registry-login}].
 imagePullSecrets: []
 existingSecret: sutra-server
+# The Kubernetes service account of the pods. An empty name is the namespace's
+# default account, or the release's own name when create is true.
+serviceAccount:
+  create: false
+  name: ""
+  annotations: {}
 resources: {}
 # Needs the Prometheus Operator in the cluster.
 serviceMonitor:
