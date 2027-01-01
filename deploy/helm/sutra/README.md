@@ -81,6 +81,7 @@ Set `app.kubernetes.io/instance` to your Helm release name. With another value t
 Each server opens its own [database connections](../../../docs/guides/operating.md), so two replicas can use twice as many, and a rollout adds one more pod. Check the connection limit of your PostgreSQL first.
 
 The budget covers drains and other planned evictions. It does not protect against a node that fails.
+
 ## Use a service account for Cloud Storage
 
 On GKE the pods reach the [payload bucket](../../../docs/concepts/payloads-and-gcs.md) through their Kubernetes service account. Give Sutra its own account, so that only its pods get access to the bucket:

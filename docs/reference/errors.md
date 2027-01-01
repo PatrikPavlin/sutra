@@ -10,9 +10,9 @@ The console and the [troubleshooting guide](../guides/troubleshooting.md) help l
 
 ## Run, step and workflow task error types
 
-These are the built-in types written by the server or Go SDK. Application code can add its own types using `sutra.NewError` or `sutra.NewNonRetryableError`; those are not limited to the list below. `Run.Get` returns a `*WorkflowFailedError` for an unsuccessful run, and `errors.As` can inspect the underlying typed error.
+These are the built-in types written by the server or Go SDK. Application code can add its own types using `sutra.NewError` or `sutra.NewNonRetryableError`; those are not limited to the list below. `WorkflowRun.Get` returns a `*WorkflowFailedError` for an unsuccessful run, and `errors.As` can inspect the underlying typed error.
 
-**Activity retry** means the [activity's retry policy](../concepts/activities.md) decides: the failure must be retryable, its type must not be in `NonRetryableTypes`, and attempts and total time must remain. By default the worker retries after 1s, 2s, 4s and so on, capped at 100 times the initial interval, with no attempt limit. **Workflow task retry** means the server retries the task with backoff from 1s to 1 minute, while the run remains open. This is different from retrying a closed workflow; returning an error from a workflow closes the run and does not start a new one automatically.
+**Activity retry** means the [activity's retry policy](../concepts/activities.md) decides: the failure must be retryable, its type must not be in `NonRetryableTypes`, and attempts and total time must remain. By default the server schedules retries after 1s, 2s, 4s and so on, capped at 100 times the initial interval, with no attempt limit. **Workflow task retry** means the server retries the task with backoff from 1s to 1 minute, while the run remains open. This is different from retrying a closed workflow; returning an error from a workflow closes the run and does not start a new one automatically.
 
 | Error type | What happened | Retries? | What to do next |
 |---|---|---|---|
