@@ -83,11 +83,16 @@ Every error reply has this body, with a matching HTTP status:
 | `ALREADY_STARTED` | 409 | An open run already has this workflow ID, or a reuse policy rejected the start |
 | `CONFLICT` | 409 | A step or signal was already recorded in a way that clashes (for example a duplicate seq), or a workflow task's `task_number` does not match the run |
 | `LEASE_LOST` | 409 | The task's lease token is wrong or expired. The worker must drop its result. |
-| `PAYLOAD_TOO_LARGE` | 413 | The body is bigger than `SUTRA_PAYLOAD_MAX` (plus 64 KB of slack) |
+| `PAYLOAD_TOO_LARGE` | 413 | A payload exceeds `SUTRA_PAYLOAD_MAX`, or the body exceeds the payload limit plus 64 KB |
+| `NAMESPACE_START_RATE_LIMITED` | 429 | Namespace start rate exceeded |
+| `NAMESPACE_OPEN_RUNS_LIMIT` | 429 | Namespace open-run limit reached |
+| `NAMESPACE_STORAGE_LIMIT` | 429 | Namespace measured storage usage exceeds its limit |
 | `CANCELED` | 499 | The client closed the request before the server answered |
 | `UNAVAILABLE` | 503 | A temporary server or database error. Retry with backoff. |
 
-The SDK retries `5xx` and `429`, and network errors. It does not retry `4xx`, except that it treats `409 LEASE_LOST` as a normal outcome for workers.
+The Go SDK retries `5xx`, `429` and `499` responses and transient network errors within the retry budget and caller's context. It does not retry other `4xx` responses automatically; it treats `409 LEASE_LOST` as a normal outcome for workers, who must discard the stale result.
+
+See the [error reference](errors.md) for the full list of stored error types and HTTP codes, retry behavior and recovery steps.
 
 ### Idempotency
 

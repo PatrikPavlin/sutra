@@ -36,6 +36,26 @@ The root module uses a local replacement for the nested SDK. Run SDK checks from
 
 Use an isolated Docker environment for `make e2e`. It deliberately stops and restarts workers, servers and databases. Stop the quickstart first to free port 7233. With the integration stack healthy, run `go run ./test/load -scenario L1 -n 500`. See [testing](docs/testing/README.md) for additional workloads.
 
+## Regenerate the recovery illustration
+
+Install Pillow (`python3 -m pip install Pillow`) and use two locally installed
+font files. For example, on Linux systems with Liberation Sans installed in
+`/usr/share/fonts/truetype/liberation/`, preview both images without changing the
+tracked artwork:
+
+```sh
+python3 scripts/render-recovery.py \
+  --regular-font /usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf \
+  --bold-font /usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf \
+  --output-dir /tmp/sutra-recovery-preview
+```
+
+Adjust the paths for your system. On Windows, omitting the font options
+uses Segoe UI from the Windows fonts directory as before. Omitting
+`--output-dir` writes into the repository's `docs/` directory. Check that
+the text fits in the preview and each animation frame; different fonts
+may have different glyph widths.
+
 ## Test the MCP server
 
 The MCP server in [mcp](mcp/README.md) is a separate Go module. From the repository root, run its unit tests with the race detector and its static checks with:

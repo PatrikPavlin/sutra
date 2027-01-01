@@ -1,6 +1,6 @@
 # Troubleshooting
 
-Find what you see, then follow the steps. Remove keys, hostnames and customer data before you share any output.
+Find what you see, then follow the steps. Remove keys, hostnames and customer data before you share any output. If you already have an exact error type or API code, look it up in the [error reference](../reference/errors.md).
 
 ## Start with one question: what is this run waiting for?
 
