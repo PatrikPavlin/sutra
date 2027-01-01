@@ -24,6 +24,10 @@ Replace the example registry with one your nodes can pull from. For the packaged
 | Value | Default | Purpose |
 | --- | --- | --- |
 | nodeSelector | Linux amd64 | Override for a custom build on another architecture. |
+| tolerations | [] | Taints the pods may run on. |
+| affinity | {} | Node and pod affinity rules. |
+| topologySpreadConstraints | [] | How to spread the pods over zones or nodes. |
+| podDisruptionBudget.enabled | false | Let node maintenance stop only one server pod at a time. |
 | replicas | 1 | Number of server pods. Budget database connections for surge pods. |
 | image.repository | ghcr.io/debrajrout/sutra | Image name without tag |
 | image.tag | Chart appVersion | Explicit matching version |
@@ -37,6 +41,31 @@ Replace the example registry with one your nodes can pull from. For the packaged
 | serviceMonitor.labels | {} | Extra labels, for a Prometheus that selects ServiceMonitors by label. |
 
 If your registry needs a login, create its Secret first and add `--set 'imagePullSecrets[0].name=registry-login'`. The chart does not accept registry passwords. Sutra reads its Secret only at startup, so a tool that restarts pods after a Secret change can use `--set-string 'podAnnotations.example\.org/restart=1'`.
+
+## Run two replicas in different zones
+
+By default Kubernetes may put both pods on one node, and draining that node stops them together. This values file spreads them over zones and lets a drain stop one at a time:
+
+```yaml
+replicas: 2
+topologySpreadConstraints:
+  - maxSkew: 1
+    topologyKey: topology.kubernetes.io/zone
+    whenUnsatisfiable: DoNotSchedule
+    labelSelector:
+      matchLabels:
+        app.kubernetes.io/name: sutra
+        app.kubernetes.io/instance: beta
+    matchLabelKeys: [pod-template-hash]
+podDisruptionBudget:
+  enabled: true
+```
+
+Set `app.kubernetes.io/instance` to your Helm release name. With another value the rule counts no pods and spreads nothing. `matchLabelKeys` counts the pods of each rollout separately, so the old pods do not skew the new ones. It needs Kubernetes 1.27 or newer. With `DoNotSchedule` a pod stays pending when its zone has no room. Use `ScheduleAnyway` if a second pod in the same zone is better than none.
+
+Each server opens its own [database connections](../../../docs/guides/operating.md), so two replicas can use twice as many, and a rollout adds one more pod. Check the connection limit of your PostgreSQL first.
+
+The budget covers drains and other planned evictions. It does not protect against a node that fails.
 
 ## Scrape metrics with the Prometheus Operator
 

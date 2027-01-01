@@ -2,6 +2,7 @@
 
 ## v0.1.0-beta.7 (unreleased)
 
+- The Helm chart accepts `topologySpreadConstraints`, `affinity` and `tolerations`, and can create a PodDisruptionBudget with `podDisruptionBudget.enabled=true`, so that replicas run in different zones and a node drain stops one at a time. All of them are off by default.
 - The Helm chart now runs the server with a read-only root filesystem. The server keeps nothing on local disk.
 - A child workflow is now closed only once when it and its parent pass their deadlines before the same timer pass, for example after an outage. Before this, a child that its parent had just terminated or canceled was closed again as `TIMED_OUT`: its history had two closing events and the closed-run metric counted it twice.
 
