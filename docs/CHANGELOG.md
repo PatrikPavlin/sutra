@@ -2,6 +2,7 @@
 
 ## v0.1.0-beta.7 (unreleased)
 
+- Added a searchable [error reference](reference/errors.md) with built-in workflow, step and API errors, retry behavior and troubleshooting actions.
 - Contributors can regenerate the recovery illustration with local regular and bold fonts on Linux or macOS and preview it in a separate output directory.
 - Helm validates the replica count, image repository and pull policy, and existing Secret name before sending manifests to Kubernetes.
 - The Helm chart can run the pods with their own Kubernetes service account, for access to a Cloud Storage bucket on GKE. Set `serviceAccount.create`, or `serviceAccount.name` for an account that exists. The default does not change.
