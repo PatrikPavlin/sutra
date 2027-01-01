@@ -337,17 +337,24 @@ func TestW2_WorkflowDeadlines(t *testing.T) {
 
 	// Both deadlines pass while no server runs, so one timer pass finds both runs overdue.
 	t.Run("parent-and-child-overdue-together", func(t *testing.T) {
+		// The previous restart can leave the shared worker backing off on a
+		// failed poll. Use a fresh queue and worker for this outage.
+		q := uniq(t)
+		startWorker(t, q, "overdue-worker")
 		cases := []struct {
 			name, policy    string
 			parentMS        int
 			childMS         int
 			status, closing string // of the child
 		}{
-			{"parent-first", "", 8000, 8000, api.StatusTerminated, api.EventWorkflowTerminated},
-			{"parent-first-abandon", api.ParentCloseAbandon, 8000, 8000, api.StatusTimedOut, api.EventWorkflowTimedOut},
-			{"child-first", "", 9000, 7000, api.StatusTimedOut, api.EventWorkflowTimedOut},
+			{"parent-first", "", 12000, 12000, api.StatusTerminated, api.EventWorkflowTerminated},
+			{"parent-first-abandon", api.ParentCloseAbandon, 12000, 12000, api.StatusTimedOut, api.EventWorkflowTimedOut},
+			{"child-first", "", 16000, 8000, api.StatusTimedOut, api.EventWorkflowTimedOut},
 		}
 		parents, children := make([]string, len(cases)), make([]string, len(cases))
+		// Bound setup for all three pairs together. Even the last child has
+		// to start within the eight-second gap in the child-first case.
+		readyBy := time.Now().Add(6 * time.Second)
 		var last time.Time
 		for i, c := range cases {
 			parents[i] = uniq(t)
@@ -360,11 +367,11 @@ func TestW2_WorkflowDeadlines(t *testing.T) {
 		}
 		for i, c := range cases {
 			var child *api.Run
-			for until := time.Now().Add(3 * time.Second); child == nil; time.Sleep(50 * time.Millisecond) {
+			for ; child == nil; time.Sleep(50 * time.Millisecond) {
 				d, err := client.Describe(bg, children[i], "")
 				if err == nil {
 					child = d
-				} else if time.Now().After(until) {
+				} else if time.Now().After(readyBy) {
 					t.Fatalf("%s: child did not start: %v", c.name, err)
 				}
 			}
