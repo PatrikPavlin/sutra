@@ -40,6 +40,7 @@ spec:
           ports: [{name: http, containerPort: 7233}]
           securityContext:
             allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
             capabilities: {drop: ["ALL"]}
           envFrom:
             - secretRef:

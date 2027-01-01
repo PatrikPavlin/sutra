@@ -4,10 +4,10 @@ You will start Sutra, run one order and look at every step it took. You need **D
 
 ## 1. Start Sutra
 
-Download the pinned beta.5 file into an empty folder. The copy in the beta.5 source tag still refers to beta.4 images. In Windows PowerShell, use `curl.exe` in place of `curl`.
+Download the pinned beta.6 file into an empty folder. The copy in the beta.6 source tag still refers to beta.5 images. In Windows PowerShell, use `curl.exe` in place of `curl`.
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/debrajrout/sutra/e07b68382edc2037e57503fa191bb91b7990a6db/compose.release.yaml -o compose.yaml
+curl -fsSL https://raw.githubusercontent.com/debrajrout/sutra/90c6efdf1c0eb1d5f08b50b03441d00045f3c354/compose.release.yaml -o compose.yaml
 docker compose up -d --wait
 ```
 
