@@ -2,6 +2,7 @@
 
 ## v0.1.0-beta.7 (unreleased)
 
+- Helm validates the replica count, image repository and pull policy, and existing Secret name before sending manifests to Kubernetes.
 - The Helm chart can run the pods with their own Kubernetes service account, for access to a Cloud Storage bucket on GKE. Set `serviceAccount.create`, or `serviceAccount.name` for an account that exists. The default does not change.
 - The Helm chart accepts `topologySpreadConstraints`, `affinity` and `tolerations`, and can create a PodDisruptionBudget with `podDisruptionBudget.enabled=true`, so that replicas run in different zones and a node drain stops one at a time. All of them are off by default.
 - The Helm chart now runs the server with a read-only root filesystem. The server keeps nothing on local disk.
